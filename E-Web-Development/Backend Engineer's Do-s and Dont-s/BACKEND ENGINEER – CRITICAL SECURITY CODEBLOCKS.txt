@@ -1,0 +1,939 @@
+
+============================================================
+BACKEND ENGINEER – CRITICAL SECURITY CODEBLOCKS
+============================================================
+
+TECH STACK:
+Node.js + Express.js + MySQL + bcrypt + JWT
+
+PURPOSE:
+Understand the most sensitive backend code, functions,
+middleware, authentication, authorization, password
+protection, database security, and API security.
+
+============================================================
+01. PASSWORD HASHING (PASSWORD ENCRYPTION)
+============================================================
+
+IMPORTANT CONCEPT:
+
+Passwords should NOT be stored as plaintext.
+
+Use password hashing instead of reversible encryption.
+
+Hashing = One-way transformation.
+Encryption = Reversible transformation using a key.
+
+INSTALL:
+
+npm install bcrypt
+
+REGISTER USER:
+
+const bcrypt = require("bcrypt");
+
+async function registerUser(req, res) {
+    try {
+        const { username, email, password } = req.body;
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        await db.execute(
+            `INSERT INTO users
+             (username, email, password)
+             VALUES (?, ?, ?)`,
+            [username, email, hashedPassword]
+        );
+
+        res.status(201).json({
+            message: "User registered successfully"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Registration failed"
+        });
+    }
+}
+
+EXPLANATION:
+
+bcrypt.hash(password, 12)
+
+- Takes the original password.
+- Generates a unique salt.
+- Applies computationally expensive hashing.
+- Returns a password hash.
+- Store the hash in the database.
+
+IMPORTANT:
+Never return hashedPassword in an API response.
+Never log the original password.
+
+
+============================================================
+02. PASSWORD VERIFICATION (LOGIN)
+============================================================
+
+const bcrypt = require("bcrypt");
+
+async function loginUser(req, res) {
+    try {
+        const { email, password } = req.body;
+
+        const [users] = await db.execute(
+            "SELECT * FROM users WHERE email = ?",
+            [email]
+        );
+
+        if (users.length === 0) {
+            return res.status(401).json({
+                message: "Invalid credentials"
+            });
+        }
+
+        const user = users[0];
+
+        const isValid = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isValid) {
+            return res.status(401).json({
+                message: "Invalid credentials"
+            });
+        }
+
+        res.json({
+            message: "Login successful"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Login failed"
+        });
+    }
+}
+
+EXPLANATION:
+
+bcrypt.compare(plainPassword, storedHash)
+
+- Takes the password submitted by the user.
+- Reads the stored password hash.
+- Recalculates and compares the hash.
+- Returns true or false.
+
+IMPORTANT:
+You do not decrypt a bcrypt password.
+You verify it through comparison.
+
+
+============================================================
+03. JWT AUTHENTICATION
+============================================================
+
+INSTALL:
+
+npm install jsonwebtoken
+
+JWT = JSON WEB TOKEN
+
+A token proves that a user has successfully
+authenticated, subject to proper verification.
+
+TOKEN GENERATION:
+
+const jwt = require("jsonwebtoken");
+
+function generateToken(user) {
+
+    return jwt.sign(
+        {
+            id: user.id,
+            role: user.role
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "15m",
+            algorithm: "HS256"
+        }
+    );
+}
+
+EXPLANATION:
+
+jwt.sign()
+
+- Creates a signed token.
+- Stores user identification in its payload.
+- Uses a secret key to sign the token.
+- Sets token expiration.
+
+IMPORTANT:
+JWT payload is NOT encrypted by default.
+
+Anyone possessing the token can generally read
+its payload.
+
+Never put passwords, secrets, or sensitive
+personal information inside JWT payloads.
+
+
+============================================================
+04. JWT VERIFICATION MIDDLEWARE
+============================================================
+
+FILE:
+middleware/authMiddleware.js
+
+const jwt = require("jsonwebtoken");
+
+function authenticateToken(req, res, next) {
+
+    const authHeader = req.headers.authorization;
+
+    const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.slice(7)
+        : null;
+
+    if (!token) {
+        return res.status(401).json({
+            message: "Authentication required"
+        });
+    }
+
+    try {
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET,
+            {
+                algorithms: ["HS256"]
+            }
+        );
+
+        req.user = decoded;
+
+        next();
+
+    } catch (error) {
+
+        return res.status(401).json({
+            message: "Invalid or expired token"
+        });
+
+    }
+}
+
+module.exports = authenticateToken;
+
+EXPLANATION:
+
+req.headers.authorization
+Reads the authorization header.
+
+Bearer token
+Extracts the authentication token.
+
+jwt.verify()
+Verifies signature and expiration.
+
+req.user
+Stores verified identity information for
+the next middleware or controller.
+
+next()
+Allows the request to continue.
+
+CRITICAL:
+Never use jwt.decode() as authentication.
+Decode does not verify token authenticity.
+
+
+============================================================
+05. AUTHORIZATION / ROLE-BASED ACCESS CONTROL
+============================================================
+
+FILE:
+middleware/roleMiddleware.js
+
+function authorizeRole(...allowedRoles) {
+
+    return (req, res, next) => {
+
+        if (!req.user) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+
+        if (!allowedRoles.includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
+        }
+
+        next();
+    };
+}
+
+module.exports = authorizeRole;
+
+
+USAGE:
+
+const auth = require("./middleware/authMiddleware");
+const authorizeRole = require("./middleware/roleMiddleware");
+
+app.delete(
+    "/api/users/:id",
+    auth,
+    authorizeRole("admin"),
+    deleteUser
+);
+
+EXPLANATION:
+
+Authentication:
+Who are you?
+
+Authorization:
+What are you allowed to do?
+
+401 = Authentication required or invalid.
+
+403 = Authenticated but not permitted.
+
+IMPORTANT:
+For sensitive operations, also check whether
+the user is authorized to access the specific
+resource, not just whether they have a role.
+
+
+============================================================
+06. PASSWORD RESET SECURITY
+============================================================
+
+Never send an existing password to a user.
+
+Use a secure password reset token.
+
+CONCEPT:
+
+1. User requests password reset.
+2. Generate a cryptographically random token.
+3. Store only its hash in the database.
+4. Send the original token through a secure email link.
+5. Verify token and expiration.
+6. Allow the user to set a new password.
+7. Invalidate the reset token.
+8. Revoke existing sessions where appropriate.
+
+TOKEN GENERATION:
+
+const crypto = require("crypto");
+
+const resetToken = crypto
+    .randomBytes(32)
+    .toString("hex");
+
+const resetTokenHash = crypto
+    .createHash("sha256")
+    .update(resetToken)
+    .digest("hex");
+
+EXPLANATION:
+
+randomBytes(32)
+Generates unpredictable random data.
+
+createHash("sha256")
+Creates a hash of the reset token.
+
+DATABASE:
+Store resetTokenHash and expiry time.
+
+EMAIL:
+Send resetToken, NOT resetTokenHash.
+
+IMPORTANT:
+- Tokens must expire.
+- Tokens must be single-use.
+- Avoid account enumeration.
+- Use HTTPS reset links.
+- Rate-limit reset requests.
+
+
+============================================================
+07. INPUT VALIDATION MIDDLEWARE
+============================================================
+
+INSTALL:
+
+npm install zod
+
+FILE:
+middleware/validationMiddleware.js
+
+const { z } = require("zod");
+
+const userSchema = z.object({
+
+    username: z.string()
+        .min(3)
+        .max(50),
+
+    email: z.string()
+        .email(),
+
+    password: z.string()
+        .min(12)
+});
+
+function validateUser(req, res, next) {
+
+    const result = userSchema.safeParse(req.body);
+
+    if (!result.success) {
+        return res.status(400).json({
+            message: "Invalid input",
+            errors: result.error.issues
+        });
+    }
+
+    req.body = result.data;
+
+    next();
+}
+
+module.exports = validateUser;
+
+EXPLANATION:
+
+Validation protects your backend from
+unexpected or malformed input.
+
+Validate:
+- Email formats
+- Password length
+- Numeric values
+- Request parameters
+- Required fields
+- Allowed data types
+
+IMPORTANT:
+Validation does not replace SQL parameterization,
+authorization, or business logic checks.
+
+
+============================================================
+08. SQL INJECTION PROTECTION
+============================================================
+
+DANGEROUS CODE:
+
+const query =
+    `SELECT * FROM users WHERE email = '${email}'`;
+
+This allows malicious input to change the
+meaning of a SQL query.
+
+SAFE CODE:
+
+const [users] = await db.execute(
+    "SELECT * FROM users WHERE email = ?",
+    [email]
+);
+
+EXPLANATION:
+
+? = Parameter placeholder.
+
+The database driver treats the supplied value
+as data instead of SQL instructions.
+
+RULE:
+Always parameterize user-controlled SQL values.
+
+Never concatenate untrusted input into SQL.
+
+
+============================================================
+09. PASSWORD HIDING IN API RESPONSES
+============================================================
+
+VERY IMPORTANT:
+
+A password hash must never be exposed through
+an API response.
+
+DANGEROUS:
+
+res.json(user);
+
+The user object may contain:
+
+{
+    "id": 10,
+    "username": "hasib",
+    "email": "user@example.com",
+    "password": "$2b$12$..."
+}
+
+SAFE:
+
+res.json({
+    id: user.id,
+    username: user.username,
+    email: user.email
+});
+
+EXPLANATION:
+
+Return only the fields the client needs.
+
+Never expose:
+- Password hashes
+- Reset tokens
+- Refresh tokens
+- Internal secrets
+- Private authentication data
+
+ADDITIONAL PROTECTION:
+
+const user = await User.findByPk(userId, {
+    attributes: {
+        exclude: ["password", "resetToken"]
+    }
+});
+
+This Sequelize example excludes sensitive
+fields from the selected result.
+
+IMPORTANT:
+Field exclusion is useful, but explicit response
+DTOs are generally safer.
+
+
+============================================================
+10. CORS SECURITY
+============================================================
+
+INSTALL:
+
+npm install cors
+
+FILE:
+config/cors.js
+
+const cors = require("cors");
+
+const corsOptions = {
+
+    origin: [
+        "https://company.com",
+        "https://app.company.com"
+    ],
+
+    methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+    ],
+
+    credentials: true
+};
+
+app.use(cors(corsOptions));
+
+EXPLANATION:
+
+CORS controls which browser origins can
+access your backend through cross-origin requests.
+
+IMPORTANT:
+- Never blindly allow every origin.
+- CORS is not authentication.
+- CORS does not prevent direct API requests
+  from scripts or other clients.
+
+
+============================================================
+11. RATE LIMITING
+============================================================
+
+INSTALL:
+
+npm install express-rate-limit
+
+FILE:
+middleware/rateLimit.js
+
+const rateLimit = require("express-rate-limit");
+
+const loginLimiter = rateLimit({
+
+    windowMs: 15 * 60 * 1000,
+
+    limit: 5,
+
+    standardHeaders: "draft-8",
+
+    legacyHeaders: false,
+
+    message: {
+        message: "Too many login attempts"
+    }
+
+});
+
+module.exports = loginLimiter;
+
+USAGE:
+
+app.post(
+    "/api/auth/login",
+    loginLimiter,
+    loginUser
+);
+
+EXPLANATION:
+
+Prevents excessive requests from a client
+within a defined time window.
+
+Apply appropriate limits to:
+- Login
+- Registration
+- Password reset
+- OTP verification
+- Sensitive APIs
+
+IMPORTANT:
+For multi-server production systems,
+use a shared rate-limit store such as Redis.
+
+
+============================================================
+12. HTTP SECURITY HEADERS
+============================================================
+
+INSTALL:
+
+npm install helmet
+
+USAGE:
+
+const helmet = require("helmet");
+
+app.use(helmet());
+
+EXPLANATION:
+
+Helmet configures several HTTP security headers.
+
+These help protect against certain browser-based
+attacks and insecure browser behavior.
+
+Do not assume Helmet alone secures your backend.
+
+Review CSP and other headers for your application.
+
+
+============================================================
+13. FILE UPLOAD SECURITY
+============================================================
+
+BE CAREFUL WITH:
+
+upload.single("file")
+
+Never trust:
+- Original filenames
+- Client MIME types
+- File extensions
+- File contents
+
+SECURITY REQUIREMENTS:
+
+1. Restrict file size.
+2. Allow only required file types.
+3. Validate actual file content.
+4. Generate random server-side filenames.
+5. Store files outside executable directories.
+6. Restrict access to private uploads.
+7. Consider malware scanning.
+
+Never allow users to upload executable files
+into publicly accessible server directories
+without proper security controls.
+
+
+============================================================
+14. WEBHOOK SECURITY
+============================================================
+
+Webhooks are external services sending
+requests to your backend.
+
+Examples:
+- Payment gateway notifications
+- Subscription updates
+- Cloud events
+- GitHub events
+
+CRITICAL:
+
+Do not trust a webhook just because it
+contains a payment status of "success".
+
+VERIFY:
+- Provider signature
+- Correct signing secret
+- Timestamp or replay protection
+- Event ID / idempotency
+- Expected transaction amount
+- Expected order ID
+- Payment currency
+
+IMPORTANT:
+Use raw request bytes when required by the
+provider's signature verification scheme.
+
+Never process the same payment event twice.
+
+
+============================================================
+15. TRANSACTION SAFETY
+============================================================
+
+CRITICAL FOR:
+- Payments
+- Orders
+- Wallets
+- Inventory
+- Bank-like account balances
+
+EXAMPLE:
+
+const connection = await pool.getConnection();
+
+try {
+
+    await connection.beginTransaction();
+
+    await connection.execute(
+        "UPDATE accounts SET balance = balance - ? WHERE id = ?",
+        [100, 1]
+    );
+
+    await connection.execute(
+        "UPDATE accounts SET balance = balance + ? WHERE id = ?",
+        [100, 2]
+    );
+
+    await connection.commit();
+
+} catch (error) {
+
+    await connection.rollback();
+
+    throw error;
+
+} finally {
+
+    connection.release();
+
+}
+
+EXPLANATION:
+
+Transaction provides an all-or-nothing operation.
+
+COMMIT:
+Save all operations.
+
+ROLLBACK:
+Cancel uncommitted operations.
+
+IMPORTANT:
+Also enforce sufficient-balance checks,
+concurrency safety, and database constraints.
+A transaction alone does not prevent every
+financial logic error.
+
+
+============================================================
+16. GLOBAL ERROR HANDLING MIDDLEWARE
+============================================================
+
+FILE:
+middleware/errorHandler.js
+
+function errorHandler(err, req, res, next) {
+
+    console.error(err);
+
+    res.status(err.statusCode || 500).json({
+        message:
+            err.statusCode && err.statusCode < 500
+                ? err.message
+                : "Internal server error"
+    });
+}
+
+module.exports = errorHandler;
+
+USAGE:
+
+app.use(errorHandler);
+
+IMPORTANT:
+Register error middleware after routes.
+
+Production logging should use a structured
+logger with sensitive-data redaction.
+
+Do not expose stack traces to clients.
+
+
+============================================================
+17. HTTPS AND SECURE COOKIES
+============================================================
+
+For browser-based authentication, secure cookies
+can be used instead of exposing tokens to
+JavaScript.
+
+EXAMPLE:
+
+res.cookie("refreshToken", refreshToken, {
+
+    httpOnly: true,
+
+    secure: true,
+
+    sameSite: "strict",
+
+    path: "/api/auth/refresh"
+
+});
+
+EXPLANATION:
+
+httpOnly:
+JavaScript cannot read the cookie.
+
+secure:
+Cookie is sent only over HTTPS.
+
+sameSite:
+Controls cross-site cookie sending.
+
+IMPORTANT:
+Cookie-based authentication also requires
+appropriate CSRF protection and cookie design.
+
+Never store sensitive long-lived tokens
+in localStorage without understanding
+the XSS risks.
+
+
+============================================================
+18. DATABASE CONNECTION SECURITY
+============================================================
+
+FILE:
+config/database.js
+
+const mysql = require("mysql2/promise");
+
+const pool = mysql.createPool({
+
+    host: process.env.DB_HOST,
+
+    user: process.env.DB_USER,
+
+    password: process.env.DB_PASSWORD,
+
+    database: process.env.DB_NAME,
+
+    waitForConnections: true,
+
+    connectionLimit: 10,
+
+    queueLimit: 0
+
+});
+
+module.exports = pool;
+
+IMPORTANT:
+
+- Never hardcode credentials.
+- Use a dedicated database account.
+- Grant minimum required privileges.
+- Restrict database network access.
+- Use TLS where appropriate.
+- Rotate credentials safely.
+- Monitor connection exhaustion.
+
+============================================================
+19. CRITICAL SECURITY FUNCTIONS SUMMARY
+============================================================
+
+FUNCTION                  PURPOSE
+------------------------------------------------------------
+
+bcrypt.hash()             Password hashing
+bcrypt.compare()          Password verification
+jwt.sign()                Token creation
+jwt.verify()              Token verification
+crypto.randomBytes()      Secure random tokens
+crypto.createHash()       Token hashing
+authenticateToken()       Authentication middleware
+authorizeRole()           Role authorization
+validateUser()            Input validation
+loginLimiter              Brute-force protection
+helmet()                  HTTP security headers
+cors()                    Browser origin policy
+db.execute()              Parameterized SQL
+beginTransaction()        Transaction start
+commit()                  Save transaction
+rollback()                Cancel transaction
+errorHandler()            Central error handling
+
+============================================================
+20. FINAL PRODUCTION SECURITY CHECKLIST
+============================================================
+
+[ ] Passwords are hashed using bcrypt or Argon2id.
+[ ] Password hashes never appear in API responses.
+[ ] JWT signatures are verified.
+[ ] JWT expiration is enforced.
+[ ] Refresh token rotation/revocation is implemented.
+[ ] Authentication middleware protects private routes.
+[ ] Authorization is checked for every sensitive action.
+[ ] SQL queries are parameterized.
+[ ] User input is validated.
+[ ] Rate limits protect sensitive endpoints.
+[ ] CORS uses approved origins.
+[ ] Helmet is configured.
+[ ] HTTPS is enforced.
+[ ] Secrets are stored securely.
+[ ] Password reset tokens expire and are single-use.
+[ ] Webhook signatures are verified.
+[ ] File uploads are restricted.
+[ ] Database operations use appropriate transactions.
+[ ] Errors do not expose internal information.
+[ ] Logs redact sensitive data.
+[ ] Database backups are verified.
+[ ] Security tests run before deployment.
+
+============================================================
+END OF SECURITY REFERENCE
+============================================================

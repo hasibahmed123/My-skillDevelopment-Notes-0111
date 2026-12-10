@@ -1,0 +1,649 @@
+
+============================================================
+BACKEND ENGINEER – PRODUCTION CODE SAFETY CHECKLIST
+============================================================
+
+ROLE:
+Responsible for maintaining, securing, debugging, and
+developing the company's backend infrastructure.
+
+PRIMARY RESPONSIBILITY:
+Protect data, business logic, APIs, security, and uptime.
+
+============================================================
+01. MOST CRITICAL FILES AND DIRECTORIES
+============================================================
+
+A. ENVIRONMENT CONFIGURATION
+----------------------------
+
+Files:
+.env
+.env.production
+.env.development
+.env.example
+config.js
+config.py
+settings.py
+
+BE CAREFUL WITH:
+- Database credentials
+- API keys
+- JWT secrets
+- Encryption keys
+- SMTP credentials
+- Cloud credentials
+- Payment gateway secrets
+- Production URLs
+
+NEVER:
+- Commit .env files to GitHub.
+- Expose secrets in API responses.
+- Print passwords or tokens in logs.
+- Replace production credentials without planning.
+
+IMPORTANT:
+.env.example should contain placeholders, NOT real secrets.
+
+
+B. DATABASE LAYER
+-----------------
+
+Files:
+database.js
+db.js
+connection.js
+models/
+entities/
+repositories/
+migrations/
+schema.sql
+
+BE CAREFUL WITH:
+- Database connection configuration
+- Database schemas
+- Foreign key relationships
+- Primary keys
+- Indexes
+- Constraints
+- Migration scripts
+- Delete and update operations
+
+CRITICAL SQL COMMANDS:
+
+DROP TABLE users;
+TRUNCATE TABLE users;
+DELETE FROM users;
+UPDATE users SET role = 'admin';
+
+Never execute destructive SQL without:
+1. Understanding the impact.
+2. Taking a verified backup.
+3. Checking the target environment.
+4. Testing in staging.
+5. Having a rollback/recovery plan.
+
+Use transactions where appropriate.
+
+Example:
+
+BEGIN TRANSACTION;
+
+UPDATE users
+SET status = 'inactive'
+WHERE id = 101;
+
+-- Verify the result before committing.
+
+COMMIT;
+
+Use ROLLBACK if the transaction should be cancelled.
+
+
+C. AUTHENTICATION AND AUTHORIZATION
+-----------------------------------
+
+Files:
+auth.js
+authController.js
+authMiddleware.js
+jwt.js
+permissions.js
+roles.js
+userController.js
+
+CRITICAL FUNCTIONS:
+
+login()
+register()
+logout()
+verifyToken()
+authenticateUser()
+authorizeRole()
+checkPermission()
+refreshToken()
+resetPassword()
+
+BE CAREFUL WITH:
+- JWT verification
+- Token expiration
+- Password hashing
+- Password reset mechanisms
+- Role-based access control
+- Session management
+- Admin permissions
+- Account recovery
+
+NEVER:
+- Store plaintext passwords.
+- Trust user-provided role values.
+- Disable authentication to fix an API issue.
+- Accept unsigned or improperly verified JWTs.
+- Give every authenticated user admin privileges.
+
+
+D. API ROUTES AND CONTROLLERS
+-----------------------------
+
+Files:
+routes/
+controllers/
+api/
+middleware/
+
+Examples:
+
+userRoutes.js
+adminRoutes.js
+paymentRoutes.js
+orderRoutes.js
+productRoutes.js
+
+CRITICAL FUNCTIONS:
+
+createUser()
+updateUser()
+deleteUser()
+createOrder()
+processPayment()
+refundPayment()
+updateAccount()
+deleteAccount()
+
+BE CAREFUL WITH:
+- Request validation
+- Authentication middleware
+- Authorization checks
+- Input sanitization
+- Business logic
+- HTTP status codes
+- Error handling
+- Rate limiting
+
+Never assume that hiding a frontend button
+means an API endpoint is protected.
+
+Every sensitive endpoint needs server-side
+authorization.
+
+
+E. BUSINESS LOGIC
+-----------------
+
+Files:
+services/
+usecases/
+domain/
+helpers/
+utils/
+
+Examples:
+
+paymentService.js
+orderService.js
+subscriptionService.js
+inventoryService.js
+invoiceService.js
+
+BE CAREFUL WITH:
+- Payment calculations
+- Discounts
+- Tax calculations
+- Subscription renewals
+- Inventory updates
+- Refund calculations
+- Order status transitions
+- Financial transactions
+
+Never casually modify business rules.
+
+A small calculation change can affect
+thousands of transactions.
+
+
+============================================================
+02. MOST DANGEROUS FUNCTIONS TO MODIFY
+============================================================
+
+Pay special attention to these functions:
+
+1. deleteUser()
+   Risk: Permanent user data loss.
+
+2. processPayment()
+   Risk: Duplicate or incorrect payments.
+
+3. refundPayment()
+   Risk: Unauthorized financial loss.
+
+4. verifyToken()
+   Risk: Unauthorized system access.
+
+5. authorizeRole()
+   Risk: Privilege escalation.
+
+6. resetPassword()
+   Risk: Account takeover.
+
+7. updateUser()
+   Risk: Unauthorized modification.
+
+8. uploadFile()
+   Risk: Malicious file uploads.
+
+9. executeQuery()
+   Risk: SQL injection.
+
+10. sendEmail()
+    Risk: Credential leakage or email abuse.
+
+11. webhookHandler()
+    Risk: Forged or replayed events.
+
+12. deleteOrder()
+    Risk: Breaking financial and audit records.
+
+
+============================================================
+03. CRITICAL CODE PATTERNS
+============================================================
+
+A. SQL INJECTION
+----------------
+
+DANGEROUS:
+
+const query =
+  `SELECT * FROM users WHERE email = '${email}'`;
+
+SAFE:
+
+const [rows] = await db.execute(
+  "SELECT * FROM users WHERE email = ?",
+  [email]
+);
+
+Always use parameterized queries.
+
+
+B. PASSWORD STORAGE
+-------------------
+
+DANGEROUS:
+
+const password = req.body.password;
+
+await db.execute(
+  "INSERT INTO users (password) VALUES (?)",
+  [password]
+);
+
+SAFE:
+
+const passwordHash = await bcrypt.hash(
+  req.body.password,
+  12
+);
+
+Store passwordHash, never plaintext passwords.
+
+Use a maintained password-hashing library.
+
+
+C. JWT SECURITY
+---------------
+
+DANGEROUS:
+
+const decoded = jwt.decode(token);
+
+if (decoded) {
+  next();
+}
+
+SAFE:
+
+const decoded = jwt.verify(
+  token,
+  process.env.JWT_SECRET,
+  {
+    algorithms: ["HS256"]
+  }
+);
+
+Verification must include appropriate
+issuer, audience, expiration, and key checks
+for the application's token design.
+
+
+D. MASS ASSIGNMENT
+------------------
+
+DANGEROUS:
+
+await User.update(req.body, {
+  where: { id: userId }
+});
+
+SAFE:
+
+const { name, email } = req.body;
+
+await User.update(
+  { name, email },
+  { where: { id: userId } }
+);
+
+Only allow explicitly approved fields.
+
+
+E. ERROR HANDLING
+-----------------
+
+DANGEROUS:
+
+res.status(500).json({
+  error: err.stack
+});
+
+SAFE:
+
+logger.error({
+  message: err.message,
+  requestId: req.id
+});
+
+res.status(500).json({
+  message: "Internal server error"
+});
+
+Do not expose internal stack traces,
+credentials, database details, or secrets.
+
+
+F. FILE UPLOADS
+---------------
+
+BE CAREFUL WITH:
+- File extensions
+- MIME types
+- File size
+- File content
+- Storage permissions
+- File paths
+- Malware scanning
+
+Never trust the filename or MIME type
+provided by the client.
+
+Use generated filenames and safe storage.
+
+
+============================================================
+04. INFRASTRUCTURE AND DEPLOYMENT FILES
+============================================================
+
+Files:
+
+Dockerfile
+docker-compose.yml
+nginx.conf
+ecosystem.config.js
+.github/workflows/
+CI/CD pipeline configuration
+terraform/
+kubernetes/
+systemd service files
+
+BE CAREFUL WITH:
+- Production environment variables
+- Deployment scripts
+- Firewall rules
+- Network configuration
+- Container privileges
+- Cloud IAM permissions
+- Database access policies
+- SSL/TLS configuration
+- Backup configuration
+
+NEVER:
+- Expose database ports publicly without need.
+- Disable TLS verification to fix connection errors.
+- Give containers unnecessary root privileges.
+- Modify firewall rules without understanding impact.
+- Deploy untested configuration changes.
+
+
+============================================================
+05. GIT AND SOURCE CODE PROTECTION
+============================================================
+
+Important files:
+
+.git/
+.gitignore
+package.json
+package-lock.json
+requirements.txt
+pyproject.toml
+
+IMPORTANT COMMANDS:
+
+git status
+git diff
+git log --oneline
+git branch
+git show
+git stash
+
+BE CAREFUL WITH:
+
+git reset --hard
+git clean -fd
+git push --force
+git rebase
+git revert
+
+RULES:
+
+1. Never work directly on production branches.
+2. Create a feature branch.
+3. Review every changed file.
+4. Never commit secrets.
+5. Require code review for critical changes.
+6. Keep dependency lockfiles consistent.
+7. Never force-push shared branches casually.
+
+
+============================================================
+06. LOGGING AND MONITORING
+============================================================
+
+Important areas:
+
+logs/
+logger.js
+monitoring/
+healthCheck.js
+metrics/
+alerting/
+
+Monitor:
+
+- HTTP 500 errors
+- API response times
+- Database connection failures
+- CPU and RAM usage
+- Disk space
+- Failed authentication attempts
+- Unusual traffic
+- Payment failures
+- Background job failures
+
+BE CAREFUL:
+Logs may contain sensitive information.
+
+Never log:
+- Passwords
+- JWT tokens
+- API keys
+- Full payment card details
+- Sensitive personal information
+
+
+============================================================
+07. BACKUP AND DISASTER RECOVERY
+============================================================
+
+Before critical changes:
+
+1. Verify the latest database backup.
+2. Confirm backup integrity.
+3. Understand the restoration process.
+4. Keep deployment rollback available.
+5. Maintain recovery documentation.
+
+IMPORTANT:
+A backup that has never been tested
+is not a reliable recovery strategy.
+
+Understand:
+
+RPO = Maximum acceptable data loss.
+
+RTO = Maximum acceptable recovery time.
+
+
+============================================================
+08. BEFORE MODIFYING ANY PRODUCTION CODE
+============================================================
+
+MANDATORY WORKFLOW:
+
+STEP 1: UNDERSTAND
+- Identify the affected module.
+- Read related functions.
+- Understand dependencies.
+- Check API consumers.
+- Identify database relationships.
+
+STEP 2: INVESTIGATE
+- Reproduce the issue.
+- Read logs.
+- Check existing tests.
+- Identify possible side effects.
+
+STEP 3: PLAN
+- Define the expected change.
+- Identify affected components.
+- Assess security and data risks.
+- Prepare rollback instructions.
+
+STEP 4: DEVELOP
+- Create a feature branch.
+- Make the smallest necessary change.
+- Follow existing architecture.
+- Avoid unnecessary refactoring.
+
+STEP 5: TEST
+- Unit tests
+- Integration tests
+- API tests
+- Database tests
+- Security tests
+- Regression tests
+
+STEP 6: REVIEW
+- Inspect Git diff.
+- Check secrets.
+- Review authorization.
+- Review database queries.
+- Verify error handling.
+
+STEP 7: DEPLOY
+- Deploy to staging first.
+- Obtain required approval.
+- Deploy using CI/CD.
+- Monitor production health.
+- Roll back if necessary.
+
+STEP 8: DOCUMENT
+- Document changed functions.
+- Update API documentation.
+- Record migration details.
+- Update operational documentation.
+
+
+============================================================
+09. TOP 15 RED-FLAG INDICATORS
+============================================================
+
+Investigate immediately if you encounter:
+
+1. Hardcoded passwords or API keys.
+2. SQL queries built using string concatenation.
+3. Missing authentication middleware.
+4. Missing authorization checks.
+5. Plaintext password storage.
+6. JWT decode used instead of verification.
+7. Unrestricted file uploads.
+8. Exposed database credentials.
+9. Unvalidated user input.
+10. Publicly accessible admin endpoints.
+11. Unprotected payment webhooks.
+12. Destructive database migrations.
+13. Disabled security middleware.
+14. Sensitive information in logs.
+15. No verified database backups.
+
+
+============================================================
+10. PROFESSIONAL BACKEND ENGINEER MINDSET
+============================================================
+
+REMEMBER:
+
+- Production code is not a playground.
+- Never assume you understand an unfamiliar module.
+- Never modify a critical function blindly.
+- Never trust frontend validation.
+- Never trust client-provided permissions.
+- Never expose secrets.
+- Never run destructive commands casually.
+- Never deploy without testing.
+- Never ignore unusual production logs.
+- Never sacrifice security to save development time.
+
+MOST IMPORTANT RULE:
+
+UNDERSTAND -> INVESTIGATE -> PLAN -> MODIFY
+-> TEST -> REVIEW -> DEPLOY -> MONITOR
+
+Your job is not simply to make the backend work.
+
+Your job is to keep the backend secure,
+reliable, maintainable, and recoverable.
+
+============================================================
+END OF DOCUMENT
+============================================================
