@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",                       // Compile to modern JavaScript
+    "module": "commonjs",                     // CommonJS module system (Node.js)
+    "lib": ["ES2020", "DOM"],                // Include DOM lib for browser-type APIs
+    "strict": true,                           // Enable strict type-checking
+    "esModuleInterop": true,                  // Enable interop between CommonJS and ES modules
+    "skipLibCheck": true,                     // Skip type checking of declaration files in @types/
+    "outDir": "dist",                         // Output directory for compiled JS
+    "rootDir": ".",                           // Root source directory
+    "resolveJsonModule": true,                // Allow importing JSON modules
+    "forceConsistentCasingInFileNames": true  // Enforce consistent case for file names
+  },
+  "include": ["*.ts", "src/**/*"],            // Include all .ts files (adjust as needed)
+  "exclude": ["node_modules", "dist"]
+}
