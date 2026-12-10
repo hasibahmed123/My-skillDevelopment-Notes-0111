@@ -1,0 +1,110 @@
+# .env - Environment Configuration
+
+## Theory & Purpose
+This file contains environment-specific configuration settings that vary between development, testing, and production environments. It follows the "12-factor app" methodology of storing configuration in environment variables rather than hardcoding them in the source code. This allows the same codebase to run in different environments without modification.
+
+## What This File Does
+1. **JWT Authentication settings**:
+   - `JWT_SECRET` - Secret key for signing and verifying JSON Web Tokens (must be strong, random string)
+   - `JWT_EXPIRES_IN` - Token expiration time (`1d` = 1 day for access tokens)
+   - `REFRESH_SECRET` - Secret key for signing refresh tokens (different from access token secret)
+   - `REFRESH_EXPIRES_IN` - Refresh token expiration time (`30d` = 30 days)
+
+2. **Database configuration**:
+   - `DB_HOST` - MySQL server host (typically `localhost`)
+   - `DB_PORT` - MySQL server port (typically `3306`)
+   - `DB_USER` - Database username (typically `root`)
+   - `DB_PASSWORD` - Database password (never commit real passwords to version control)
+   - `DB_NAME` - Database name (`corporate_api`)
+
+3. **Server configuration**:
+   - `NODE_ENV` - Environment mode (`development` or `production`)
+   - `PORT` - Server port number (`3000` default)
+
+4. **CORS (Cross-Origin Resource Sharing)**:
+   - `CORS_ORIGIN` - Allowed origin for cross-origin requests (`http://localhost:3000` in development)
+
+5. **Rate limiting**:
+   - `RATE_LIMIT_WINDOW_MS` - Rate limit window in milliseconds (`900000` = 15 minutes)
+   - `RATE_LIMIT_MAX` - Maximum requests allowed per window (`100` requests)
+
+## Why This Structure
+- **Security**: Sensitive data (passwords, secrets) never committed to version control
+- **Portability**: Same codebase runs in development, staging, and production
+- **Convention**: Standard Node.js/Express environment variable pattern
+- **Flexibility**: Change environment without modifying code
+- **Best practice**: Follows industry-standard Node.js/Express configuration
+
+## Environment Variable Categories
+| Category | Variables | Purpose |
+|----------|-----------|---------|
+| **Security** | `JWT_SECRET`, `REFRESH_SECRET` | Sign/verify JWT tokens |
+| **Database** | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection settings |
+| **Server** | `NODE_ENV`, `PORT` | Server configuration |
+| **CORS** | `CORS_ORIGIN` | Cross-origin requests allowed |
+| **Rate limiting** | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX` | Abuse prevention |
+
+## Never Commit These to Version Control
+- `DB_PASSWORD` - Database password
+- `JWT_SECRET` - JWT signing secret
+- `REFRESH_SECRET` - Refresh token signing secret
+
+## Example .env File
+```
+NODE_ENV=development
+PORT=3000
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
+JWT_EXPIRES_IN=1d
+REFRESH_SECRET=your-refresh-secret-key-change-in-production
+REFRESH_EXPIRES_IN=30d
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your-mysql-password
+DB_NAME=corporate_api
+CORS_ORIGIN=http://localhost:3000
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX=100
+```
+
+## How It Connects to Other Files
+- **`server.js`**: `require('dotenv').config()` reads all these variables
+- **`src/config/database.js`**: Uses `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- **`src/middleware/auth.js`**: Uses `JWT_SECRET` and `process.env.JWT_SECRET`
+- **`src/config/config.json`**: Can read from env vars as fallbacks
+
+## Example Usage in Code
+```javascript
+// From server.js
+const PORT = process.env.PORT || 3000;
+const limiter = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 900000,
+  max: parseInt(process.env.RATE_LIMIT_MAX) || 100,
+});
+
+// From auth.js
+jwt.verify(token, process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production')
+```
+# Environment Configuration
+NODE_ENV=development
+PORT=3000
+
+# Server
+JWT_SECRET=your-jwt-secret-key-change-in-production
+JWT_EXPIRES_IN=1d
+REFRESH_SECRET=your-refresh-secret-key-change-in-production
+REFRESH_EXPIRES_IN=30d
+
+# Database
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your-mysql-password
+DB_NAME=corporate_api
+
+# CORS
+CORS_ORIGIN=http://localhost:3000
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=900000  # 15 minutes
+RATE_LIMIT_MAX=100

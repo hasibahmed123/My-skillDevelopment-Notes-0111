@@ -1,0 +1,2574 @@
+============================================================
+              REST API - COMPLETE STUDY NOTES
+          THEORY + MECHANISM + NODE.JS + MYSQL
+============================================================
+
+CONTENTS
+------------------------------------------------------------
+01. What is an API?
+02. What is REST?
+03. What is REST API?
+04. How REST API Works
+05. Client-Server Architecture
+06. Request and Response Structure
+07. HTTP Methods
+08. HTTP Status Codes
+09. URL, URI, Endpoint and Resource
+10. JSON
+11. CRUD Operations
+12. REST Architectural Constraints
+13. Statelessness
+14. Headers, Body, Parameters
+15. Query Parameters vs Route Parameters
+16. Authentication and Authorization
+17. JWT Authentication
+18. Middleware
+19. Error Handling
+20. API Validation
+21. API Security
+22. CORS
+23. Versioning
+24. Pagination, Filtering and Sorting
+25. Node.js + Express REST API
+26. MySQL Database Integration
+27. Complete CRUD Project
+28. API Testing with Postman
+29. REST API vs SOAP vs GraphQL
+30. Common Interview Questions
+
+
+============================================================
+01. WHAT IS AN API?
+============================================================
+
+API = Application Programming Interface.
+
+An API is a communication interface that allows two
+different software applications to communicate with each
+other.
+
+Example:
+
+Imagine a weather application.
+
+1. You open the weather application.
+2. The application sends a request to a weather API.
+3. The API retrieves weather information from its server.
+4. The server sends the data back.
+5. The application displays the weather.
+
+Simple mechanism:
+
+Client --> API Request --> Server
+Client <-- API Response <-- Server
+
+Real-world examples:
+
+- Google Maps API
+- Payment Gateway API
+- Facebook Graph API
+- OpenAI API
+- Weather API
+
+
+============================================================
+02. WHAT IS REST?
+============================================================
+
+REST = Representational State Transfer.
+
+REST is an architectural style for designing network-based
+applications.
+
+It was introduced by Roy Fielding in his 2000 doctoral
+dissertation.
+
+REST defines a set of architectural constraints that help
+design scalable, reliable and maintainable web services.
+
+Important:
+
+REST is NOT a programming language.
+REST is NOT a framework.
+REST is NOT a database.
+REST is NOT a protocol.
+
+REST commonly uses HTTP for communication.
+
+
+============================================================
+03. WHAT IS A REST API?
+============================================================
+
+A REST API is an API designed according to REST
+architectural principles.
+
+It uses HTTP methods to perform operations on resources.
+
+Example:
+
+Suppose we have a student management system.
+
+Resource: Students
+
+GET    /api/students       -> Get all students
+GET    /api/students/5     -> Get student with ID 5
+POST   /api/students       -> Create a student
+PUT    /api/students/5     -> Replace student 5
+PATCH  /api/students/5     -> Update part of student 5
+DELETE /api/students/5     -> Delete student 5
+
+REST API generally exchanges data using JSON.
+
+
+============================================================
+04. HOW DOES A REST API WORK?
+============================================================
+
+Let's understand the complete mechanism.
+
+Suppose a user wants to retrieve student information.
+
+STEP 1: CLIENT REQUEST
+
+The frontend sends an HTTP request.
+
+Example:
+
+GET http://localhost:3000/api/students
+
+STEP 2: SERVER RECEIVES REQUEST
+
+The backend server receives the request.
+
+Example:
+Node.js + Express receives the HTTP request.
+
+STEP 3: ROUTING
+
+The router identifies which endpoint should handle
+the incoming request.
+
+Example:
+
+GET /api/students
+
+STEP 4: MIDDLEWARE
+
+Middleware may perform:
+
+- Authentication
+- Authorization
+- Input validation
+- Logging
+- Request processing
+
+STEP 5: CONTROLLER
+
+The controller handles the application logic.
+
+STEP 6: DATABASE
+
+The backend communicates with the database.
+
+Example:
+
+SELECT * FROM students;
+
+STEP 7: DATABASE RETURNS DATA
+
+MySQL returns the requested student records.
+
+STEP 8: SERVER RESPONSE
+
+The backend converts the result into JSON.
+
+STEP 9: CLIENT RECEIVES RESPONSE
+
+The frontend receives the JSON response and displays
+the information.
+
+COMPLETE FLOW:
+
+Frontend
+   |
+   | HTTP Request
+   v
+Express Server
+   |
+   v
+Router
+   |
+   v
+Middleware
+   |
+   v
+Controller
+   |
+   v
+Model / Database Query
+   |
+   v
+MySQL Database
+   |
+   v
+Controller Processes Result
+   |
+   v
+JSON Response
+   |
+   v
+Frontend
+
+
+============================================================
+05. CLIENT-SERVER ARCHITECTURE
+============================================================
+
+REST follows client-server separation.
+
+CLIENT:
+The application that sends requests.
+
+Examples:
+- React frontend
+- Mobile application
+- Web browser
+- Desktop application
+
+SERVER:
+The application that processes requests and returns
+responses.
+
+Examples:
+- Node.js
+- Express.js
+- Django
+- Laravel
+- Spring Boot
+
+DATABASE:
+Stores application data.
+
+Examples:
+- MySQL
+- PostgreSQL
+- MongoDB
+
+Architecture:
+
+React Frontend
+      |
+      | HTTP / HTTPS
+      v
+Node.js + Express Backend
+      |
+      v
+MySQL Database
+
+Important:
+
+The frontend does not normally communicate directly
+with the database.
+
+The backend handles database access and business logic.
+
+
+============================================================
+06. HTTP REQUEST AND RESPONSE STRUCTURE
+============================================================
+
+HTTP = Hypertext Transfer Protocol.
+
+It is an application-layer protocol used for communication
+between clients and servers.
+
+A REST API commonly uses HTTP.
+
+A. HTTP REQUEST
+
+An HTTP request contains:
+
+1. HTTP Method
+2. URL
+3. Headers
+4. Request Body (when applicable)
+
+Example:
+
+POST /api/students HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com"
+}
+
+Explanation:
+
+POST:
+The HTTP method.
+
+ /api/students:
+The requested endpoint.
+
+Host:
+The server hostname.
+
+Content-Type:
+Indicates the format of the request body.
+
+JSON:
+Contains the data being submitted.
+
+B. HTTP RESPONSE
+
+An HTTP response contains:
+
+1. Status Code
+2. Response Headers
+3. Response Body
+
+Example:
+
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+    "success": true,
+    "message": "Student created successfully",
+    "data": {
+        "id": 1,
+        "name": "Hasib",
+        "email": "hasib@example.com"
+    }
+}
+
+Explanation:
+
+201 Created:
+The server successfully created a resource.
+
+Content-Type:
+The response contains JSON data.
+
+Response Body:
+Contains the actual result.
+
+
+============================================================
+07. HTTP METHODS
+============================================================
+
+HTTP methods define what operation the client wants
+to perform on a resource.
+
+1. GET
+
+Purpose:
+Retrieve data.
+
+Example:
+
+GET /api/students
+
+SQL:
+
+SELECT * FROM students;
+
+GET should not modify server state.
+
+2. POST
+
+Purpose:
+Create a new resource.
+
+Example:
+
+POST /api/students
+
+Body:
+
+{
+    "name": "Rahim",
+    "email": "rahim@example.com"
+}
+
+SQL:
+
+INSERT INTO students (name, email)
+VALUES ('Rahim', 'rahim@example.com');
+
+3. PUT
+
+Purpose:
+Replace an existing resource.
+
+Example:
+
+PUT /api/students/5
+
+Body:
+
+{
+    "name": "Karim",
+    "email": "karim@example.com"
+}
+
+PUT generally replaces the complete representation.
+
+4. PATCH
+
+Purpose:
+Partially update an existing resource.
+
+Example:
+
+PATCH /api/students/5
+
+Body:
+
+{
+    "name": "New Name"
+}
+
+Only the specified field is updated.
+
+5. DELETE
+
+Purpose:
+Delete a resource.
+
+Example:
+
+DELETE /api/students/5
+
+SQL:
+
+DELETE FROM students WHERE id = 5;
+
+
+IMPORTANT DIFFERENCE:
+
+GET    = Read
+POST   = Create
+PUT    = Full replacement
+PATCH  = Partial update
+DELETE = Remove
+
+
+============================================================
+08. HTTP STATUS CODES
+============================================================
+
+Status codes indicate the result of an HTTP request.
+
+1XX - INFORMATIONAL
+
+100 Continue
+Request processing can continue.
+
+2XX - SUCCESS
+
+200 OK
+Request completed successfully.
+
+201 Created
+A new resource was successfully created.
+
+202 Accepted
+Request accepted for processing, but processing
+may not be complete.
+
+204 No Content
+Request succeeded but there is no response body.
+
+3XX - REDIRECTION
+
+301 Moved Permanently
+Resource has permanently moved.
+
+302 Found
+Temporary redirection.
+
+304 Not Modified
+Cached resource has not changed.
+
+4XX - CLIENT ERRORS
+
+400 Bad Request
+Invalid request.
+
+401 Unauthorized
+Authentication is missing or invalid.
+
+403 Forbidden
+The client is authenticated but lacks permission.
+
+404 Not Found
+Requested resource does not exist.
+
+405 Method Not Allowed
+HTTP method is not supported for that resource.
+
+409 Conflict
+Request conflicts with the current resource state.
+
+415 Unsupported Media Type
+Unsupported request content type.
+
+422 Unprocessable Content
+Request content is syntactically valid but cannot
+be processed due to semantic validation errors.
+
+429 Too Many Requests
+Rate limit exceeded.
+
+5XX - SERVER ERRORS
+
+500 Internal Server Error
+Unexpected server error.
+
+502 Bad Gateway
+Invalid response from an upstream server.
+
+503 Service Unavailable
+Server is temporarily unavailable.
+
+504 Gateway Timeout
+Upstream server did not respond in time.
+
+INTERVIEW TIP:
+
+200 = Success
+201 = Created
+204 = Success without content
+400 = Bad Request
+401 = Authentication problem
+403 = Permission problem
+404 = Not Found
+409 = Conflict
+422 = Validation problem
+429 = Rate Limited
+500 = Server Error
+
+
+============================================================
+09. URL, URI, ENDPOINT AND RESOURCE
+============================================================
+
+URL:
+Uniform Resource Locator.
+
+It identifies the location of a resource.
+
+Example:
+
+https://example.com/api/students/5
+
+URI:
+Uniform Resource Identifier.
+
+It identifies a resource.
+
+A URL is a type of URI.
+
+ENDPOINT:
+
+An endpoint is a specific API address used to access
+a particular resource or perform an operation.
+
+Example:
+
+GET /api/students
+
+RESOURCE:
+
+An object or data entity managed by the API.
+
+Examples:
+
+- Students
+- Users
+- Products
+- Orders
+- Payments
+
+Good REST naming:
+
+/api/users
+/api/products
+/api/orders
+
+Avoid unnecessary verbs:
+
+Bad:
+GET /api/getAllUsers
+
+Better:
+GET /api/users
+
+Use HTTP methods to describe the operation.
+
+
+============================================================
+10. JSON
+============================================================
+
+JSON = JavaScript Object Notation.
+
+It is a lightweight data-interchange format.
+
+REST APIs commonly use JSON to exchange information.
+
+Example:
+
+{
+    "id": 1,
+    "name": "Hasib",
+    "age": 24,
+    "skills": ["JavaScript", "Node.js", "MySQL"],
+    "active": true
+}
+
+JSON supports:
+
+- Strings
+- Numbers
+- Booleans
+- Arrays
+- Objects
+- null
+
+JSON does NOT support:
+
+- Functions
+- undefined
+- Comments
+
+JavaScript JSON methods:
+
+JSON.stringify(object)
+
+Converts a JavaScript object into a JSON string.
+
+JSON.parse(string)
+
+Converts a JSON string into a JavaScript object.
+
+Example:
+
+const user = {
+    name: "Hasib",
+    age: 24
+};
+
+const jsonData = JSON.stringify(user);
+
+console.log(jsonData);
+
+const parsedData = JSON.parse(jsonData);
+
+console.log(parsedData.name);
+
+
+============================================================
+11. CRUD OPERATIONS
+============================================================
+
+CRUD represents four basic database operations.
+
+C = Create
+R = Read
+U = Update
+D = Delete
+
+REST API mapping:
+
+CREATE -> POST
+READ   -> GET
+UPDATE -> PUT / PATCH
+DELETE -> DELETE
+
+Example: Student Management System
+
+POST /api/students
+Creates a student.
+
+GET /api/students
+Retrieves all students.
+
+GET /api/students/1
+Retrieves student ID 1.
+
+PUT /api/students/1
+Replaces student ID 1.
+
+PATCH /api/students/1
+Updates part of student ID 1.
+
+DELETE /api/students/1
+Deletes student ID 1.
+
+
+============================================================
+12. REST ARCHITECTURAL CONSTRAINTS
+============================================================
+
+REST has six architectural constraints.
+
+1. CLIENT-SERVER
+
+Separates frontend and backend responsibilities.
+
+2. STATELESSNESS
+
+Each request must contain the information required
+to process that request.
+
+The server should not depend on stored client-session
+state between requests.
+
+3. CACHEABILITY
+
+Responses should indicate whether they can be cached.
+
+Example:
+
+Cache-Control: public, max-age=3600
+
+4. UNIFORM INTERFACE
+
+Communication follows consistent conventions.
+
+Includes:
+- Resource identification
+- Resource manipulation through representations
+- Self-descriptive messages
+- Hypermedia as the engine of application state (HATEOAS)
+
+5. LAYERED SYSTEM
+
+The client does not need to know whether it is
+communicating directly with the application server
+or through intermediate layers.
+
+Example:
+
+Client -> Load Balancer -> API Gateway -> Backend
+
+6. CODE ON DEMAND (OPTIONAL)
+
+A server can optionally send executable code to a client.
+
+Example:
+JavaScript delivered to a browser.
+
+Important:
+Code on Demand is optional.
+
+
+============================================================
+13. STATELESSNESS
+============================================================
+
+Statelessness is one of the most important REST principles.
+
+It means the server does not store client-specific
+session state between independent requests.
+
+Example:
+
+Request 1:
+
+GET /api/profile
+
+Authorization: Bearer TOKEN123
+
+Request 2:
+
+GET /api/orders
+
+Authorization: Bearer TOKEN123
+
+Both requests independently provide the authentication
+information needed to process them.
+
+The server does not need to remember the previous
+request to understand the next request.
+
+Advantages:
+
+- Scalability
+- Easier load balancing
+- Simpler server architecture
+- Better fault tolerance
+
+Important distinction:
+
+Stateless does NOT mean the server cannot store data.
+
+The server can store:
+- User information
+- Database records
+- Application data
+- Tokens and other persistent data
+
+It means the server does not rely on client session
+state maintained between requests.
+
+
+============================================================
+14. HEADERS, BODY AND PARAMETERS
+============================================================
+
+A. HEADERS
+
+Headers provide additional information about requests
+and responses.
+
+Common request headers:
+
+Content-Type:
+Specifies the request body format.
+
+Accept:
+Specifies acceptable response formats.
+
+Authorization:
+Contains authentication credentials.
+
+Example:
+
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+
+Content-Type: application/json
+
+B. REQUEST BODY
+
+Contains the data sent to the server.
+
+Example:
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com"
+}
+
+Express:
+
+req.body
+
+C. ROUTE PARAMETERS
+
+Used to identify a particular resource.
+
+Example:
+
+GET /api/users/10
+
+Express:
+
+app.get("/api/users/:id", (req, res) => {
+
+    console.log(req.params.id);
+
+});
+
+Output:
+
+10
+
+D. QUERY PARAMETERS
+
+Used for filtering, sorting, searching and pagination.
+
+Example:
+
+GET /api/users?role=admin&page=2&limit=10
+
+Express:
+
+req.query.role
+req.query.page
+req.query.limit
+
+E. REQUEST OBJECT
+
+Express provides:
+
+req.params
+req.query
+req.body
+req.headers
+req.method
+req.path
+
+F. RESPONSE OBJECT
+
+Express provides:
+
+res.status()
+res.json()
+res.send()
+res.end()
+res.redirect()
+
+
+============================================================
+15. QUERY PARAMETERS VS ROUTE PARAMETERS
+============================================================
+
+ROUTE PARAMETER:
+
+Identifies a specific resource.
+
+Example:
+
+GET /api/users/15
+
+req.params.id = 15
+
+QUERY PARAMETER:
+
+Provides optional conditions or instructions.
+
+Example:
+
+GET /api/users?age=24&city=Dhaka
+
+req.query.age = 24
+req.query.city = Dhaka
+
+Difference:
+
+Route Parameter:
+Usually identifies which resource is being accessed.
+
+Query Parameter:
+Usually controls how the result is filtered or presented.
+
+
+============================================================
+16. AUTHENTICATION AND AUTHORIZATION
+============================================================
+
+AUTHENTICATION:
+
+Verifies WHO the user is.
+
+Example:
+Login with email and password.
+
+AUTHORIZATION:
+
+Determines WHAT the authenticated user is allowed
+to access or perform.
+
+Example:
+
+Admin:
+Can create, update and delete users.
+
+Normal User:
+Can view and update their own profile.
+
+Difference:
+
+Authentication = Identity verification.
+
+Authorization = Permission verification.
+
+
+============================================================
+17. JWT AUTHENTICATION
+============================================================
+
+JWT = JSON Web Token.
+
+JWT is a compact token format commonly used for
+authentication and authorization.
+
+JWT consists of three parts:
+
+HEADER.PAYLOAD.SIGNATURE
+
+1. HEADER
+
+Contains token metadata and signing algorithm.
+
+2. PAYLOAD
+
+Contains claims such as user ID and expiration time.
+
+3. SIGNATURE
+
+Used to verify token integrity and authenticity.
+
+Example:
+
+eyJhbGciOiJIUzI1NiJ9
+.
+eyJzdWIiOiIxMjMiLCJyb2xlIjoiYWRtaW4ifQ
+.
+SIGNATURE
+
+JWT AUTHENTICATION FLOW:
+
+STEP 1:
+User submits email and password.
+
+STEP 2:
+Server verifies credentials against the database.
+
+STEP 3:
+Server generates a signed JWT.
+
+STEP 4:
+Server sends the token to the client.
+
+STEP 5:
+Client stores the token securely.
+
+STEP 6:
+Client sends the token with future requests.
+
+Example:
+
+Authorization: Bearer YOUR_JWT_TOKEN
+
+STEP 7:
+Backend middleware verifies the token.
+
+STEP 8:
+If valid, the request continues.
+
+STEP 9:
+If invalid or expired, access is rejected.
+
+Important security notes:
+
+- Never store passwords inside JWT payloads.
+- JWT payloads are encoded, not encrypted by default.
+- Use HTTPS.
+- Use strong signing secrets.
+- Set token expiration.
+- Validate issuer and audience where appropriate.
+- Consider refresh-token rotation.
+- Prefer secure, HttpOnly cookies where appropriate
+  for browser-based authentication.
+
+JWT is not automatically more secure than sessions.
+Both require proper implementation.
+
+
+============================================================
+18. MIDDLEWARE
+============================================================
+
+Middleware is a function that executes during the
+request-response cycle.
+
+It can access:
+
+- Request object
+- Response object
+- next() function
+
+Basic syntax:
+
+function middleware(req, res, next) {
+
+    console.log("Middleware executed");
+
+    next();
+}
+
+app.use(middleware);
+
+HOW IT WORKS:
+
+Client Request
+      |
+      v
+Middleware
+      |
+      v
+Route Handler
+      |
+      v
+Response
+
+Common middleware responsibilities:
+
+1. Authentication
+2. Authorization
+3. Logging
+4. Validation
+5. Error handling
+6. CORS
+7. Rate limiting
+
+Example:
+
+const authMiddleware = (req, res, next) => {
+
+    const token = req.headers.authorization;
+
+    if (!token) {
+        return res.status(401).json({
+            message: "Authentication required"
+        });
+    }
+
+    next();
+};
+
+app.get("/api/profile", authMiddleware, (req, res) => {
+
+    res.json({
+        message: "Profile accessed"
+    });
+
+});
+
+IMPORTANT:
+
+next() passes control to the next middleware or route
+handler.
+
+Do not call next() after sending a response unless
+you intentionally want to pass control to an error
+handler.
+
+
+============================================================
+19. ERROR HANDLING
+============================================================
+
+Error handling ensures that an application responds
+properly when something goes wrong.
+
+Common errors:
+
+- Invalid input
+- Database connection failure
+- Unauthorized access
+- Missing resource
+- Server exception
+
+Basic example:
+
+app.get("/api/users/:id", async (req, res, next) => {
+
+    try {
+
+        const user = await getUser(req.params.id);
+
+        if (!user) {
+
+            return res.status(404).json({
+                message: "User not found"
+            });
+
+        }
+
+        res.json(user);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+});
+
+CENTRAL ERROR HANDLER:
+
+app.use((err, req, res, next) => {
+
+    console.error(err);
+
+    res.status(500).json({
+        success: false,
+        message: "Internal server error"
+    });
+
+});
+
+Benefits:
+
+- Centralized error management
+- Cleaner controllers
+- Consistent responses
+- Easier debugging
+
+Never expose sensitive database errors or stack traces
+to production users.
+
+
+============================================================
+20. API VALIDATION
+============================================================
+
+Validation checks whether incoming data follows
+the application's requirements.
+
+Example:
+
+A user registration API requires:
+
+- Name
+- Valid email
+- Password with sufficient length
+
+Basic validation:
+
+app.post("/api/register", (req, res) => {
+
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+
+        return res.status(400).json({
+            message: "All fields are required"
+        });
+
+    }
+
+    if (password.length < 8) {
+
+        return res.status(400).json({
+            message: "Password must be at least 8 characters"
+        });
+
+    }
+
+    res.status(201).json({
+        message: "Validation successful"
+    });
+
+});
+
+Real-world validation libraries:
+
+- Zod
+- Joi
+- express-validator
+
+Important:
+
+Never trust frontend validation alone.
+
+Always validate data on the backend.
+
+
+============================================================
+21. REST API SECURITY
+============================================================
+
+API security protects endpoints, data and users.
+
+IMPORTANT SECURITY PRACTICES:
+
+1. HTTPS
+
+Encrypts communication between client and server.
+
+2. AUTHENTICATION
+
+Verify user identity.
+
+3. AUTHORIZATION
+
+Check user permissions for every protected operation.
+
+4. INPUT VALIDATION
+
+Validate incoming data.
+
+5. SQL INJECTION PREVENTION
+
+Use parameterized SQL queries.
+
+Bad:
+
+const sql =
+    "SELECT * FROM users WHERE email = '" + email + "'";
+
+Good:
+
+const sql =
+    "SELECT * FROM users WHERE email = ?";
+
+db.query(sql, [email]);
+
+5. PASSWORD HASHING
+
+Never store plain-text passwords.
+
+Use bcrypt or Argon2.
+
+Example:
+
+const bcrypt = require("bcrypt");
+
+const hashedPassword = await bcrypt.hash(password, 12);
+
+6. RATE LIMITING
+
+Limits repeated requests from a client.
+
+Example:
+
+A login endpoint may allow only a limited number
+of attempts within a time window.
+
+7. CORS
+
+Controls which browser origins can access resources.
+
+8. SECURITY HEADERS
+
+Use Helmet in Express.
+
+9. PROTECT SECRETS
+
+Store API keys and database passwords in environment
+variables.
+
+10. PREVENT IDOR / BROKEN OBJECT LEVEL AUTHORIZATION
+
+Verify that the current user is authorized to access
+the requested record.
+
+11. LIMIT REQUEST SIZE
+
+Prevent excessively large request bodies.
+
+12. AVOID MASS ASSIGNMENT
+
+Only accept explicitly allowed fields.
+
+13. LOGGING AND MONITORING
+
+Monitor suspicious requests and errors.
+
+14. TOKEN SECURITY
+
+Validate token signature, expiration and relevant claims.
+
+OWASP API SECURITY RISKS:
+
+- Broken Object Level Authorization (BOLA)
+- Broken Authentication
+- Broken Object Property Level Authorization
+- Unrestricted Resource Consumption
+- Broken Function Level Authorization
+- Unrestricted Access to Sensitive Business Flows
+- Server-Side Request Forgery (SSRF)
+- Security Misconfiguration
+- Improper Inventory Management
+- Unsafe Consumption of APIs
+
+
+============================================================
+22. CORS
+============================================================
+
+CORS = Cross-Origin Resource Sharing.
+
+CORS is a browser security mechanism that controls
+whether a web page from one origin can access resources
+from another origin.
+
+Example:
+
+Frontend:
+http://localhost:5173
+
+Backend:
+http://localhost:3000
+
+These are different origins because their ports differ.
+
+The browser may block frontend JavaScript from accessing
+the backend response unless the backend provides
+appropriate CORS headers.
+
+Express implementation:
+
+const cors = require("cors");
+
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
+
+Important:
+
+CORS is not an authentication system.
+
+It does not stop direct requests from tools such as
+Postman or curl.
+
+CORS primarily controls browser-based cross-origin access.
+
+
+============================================================
+23. API VERSIONING
+============================================================
+
+API versioning allows developers to introduce changes
+without immediately breaking existing clients.
+
+Example:
+
+/api/v1/users
+/api/v2/users
+
+Why versioning?
+
+Suppose version 1 returns:
+
+{
+    "name": "Hasib"
+}
+
+Version 2 returns:
+
+{
+    "firstName": "Hasib",
+    "lastName": "Ahmed"
+}
+
+Older applications may depend on the original structure.
+
+Versioning allows both versions to coexist.
+
+Common approaches:
+
+1. URI VERSIONING
+   /api/v1/users
+
+2. HEADER VERSIONING
+   Accept: application/vnd.example.v2+json
+
+URI versioning is easy to understand and commonly used.
+
+
+============================================================
+24. PAGINATION, FILTERING AND SORTING
+============================================================
+
+These techniques improve API usability and performance.
+
+A. PAGINATION
+
+Instead of returning 10,000 users at once,
+return a limited number per request.
+
+Example:
+
+GET /api/users?page=2&limit=10
+
+SQL:
+
+SELECT * FROM users
+LIMIT 10 OFFSET 10;
+
+Formula:
+
+OFFSET = (page - 1) * limit
+
+For page 2 and limit 10:
+
+OFFSET = (2 - 1) * 10
+       = 10
+
+B. FILTERING
+
+Example:
+
+GET /api/users?role=admin
+
+SQL:
+
+SELECT * FROM users
+WHERE role = 'admin';
+
+C. SORTING
+
+Example:
+
+GET /api/users?sort=name&order=ASC
+
+SQL:
+
+SELECT * FROM users
+ORDER BY name ASC;
+
+IMPORTANT:
+
+Never directly insert user-controlled sorting fields
+into SQL.
+
+Use an allowlist of permitted column names.
+
+
+============================================================
+25. NODE.JS + EXPRESS REST API
+============================================================
+
+WHAT IS NODE.JS?
+
+Node.js is a JavaScript runtime environment that allows
+JavaScript to run outside the browser.
+
+WHAT IS EXPRESS.JS?
+
+Express.js is a lightweight web framework for Node.js.
+
+It simplifies:
+
+- Routing
+- Middleware
+- Request handling
+- Response handling
+- API development
+
+PROJECT INITIALIZATION:
+
+mkdir rest-api-project
+
+cd rest-api-project
+
+npm init -y
+
+npm install express
+
+npm install --save-dev nodemon
+
+PROJECT STRUCTURE:
+
+rest-api-project/
+|
+|-- node_modules/
+|
+|-- src/
+|   |
+|   |-- routes/
+|   |   |-- userRoutes.js
+|   |
+|   |-- controllers/
+|   |   |-- userController.js
+|   |
+|   |-- middleware/
+|   |   |-- errorHandler.js
+|   |
+|   |-- config/
+|   |   |-- database.js
+|   |
+|   |-- app.js
+|
+|-- .env
+|-- .gitignore
+|-- package.json
+
+BASIC EXPRESS SERVER:
+
+File: src/app.js
+
+const express = require("express");
+
+const app = express();
+
+const PORT = 3000;
+
+// Middleware
+app.use(express.json());
+
+// Home route
+app.get("/", (req, res) => {
+
+    res.send("REST API is running");
+
+});
+
+// Start server
+app.listen(PORT, () => {
+
+    console.log(`Server running on port ${PORT}`);
+
+});
+
+RUN:
+
+node src/app.js
+
+Open:
+
+http://localhost:3000
+
+EXPECTED OUTPUT:
+
+REST API is running
+
+
+============================================================
+26. MYSQL DATABASE INTEGRATION
+============================================================
+
+WHAT IS MYSQL?
+
+MySQL is a relational database management system.
+
+It stores structured information in tables.
+
+Example:
+
+Table: students
+
++----+--------+---------------------+
+| id | name   | email               |
++----+--------+---------------------+
+| 1  | Hasib  | hasib@example.com   |
+| 2  | Rahim  | rahim@example.com   |
++----+--------+---------------------+
+
+INSTALL MYSQL DRIVER:
+
+npm install mysql2
+
+DATABASE CONNECTION:
+
+File: src/config/database.js
+
+const mysql = require("mysql2/promise");
+
+const db = mysql.createPool({
+
+    host: "localhost",
+
+    user: "root",
+
+    password: process.env.DB_PASSWORD,
+
+    database: "student_db",
+
+    waitForConnections: true,
+
+    connectionLimit: 10
+
+});
+
+module.exports = db;
+
+Create .env:
+
+DB_PASSWORD=your_database_password
+PORT=3000
+
+Install dotenv:
+
+npm install dotenv
+
+Load environment variables at the beginning
+of your application:
+
+require("dotenv").config();
+
+IMPORTANT:
+
+Do not upload .env to GitHub.
+
+Create .gitignore:
+
+node_modules/
+.env
+
+
+============================================================
+27. COMPLETE CRUD REST API PROJECT
+============================================================
+
+PROJECT:
+Student Management REST API
+
+TECHNOLOGIES:
+
+- Node.js
+- Express.js
+- MySQL
+- JavaScript
+- Postman
+
+STEP 1: CREATE DATABASE
+
+CREATE DATABASE student_db;
+
+USE student_db;
+
+CREATE TABLE students (
+
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    name VARCHAR(100) NOT NULL,
+
+    email VARCHAR(150) UNIQUE NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+);
+
+STEP 2: DATABASE CONNECTION
+
+File: src/config/database.js
+
+const mysql = require("mysql2/promise");
+
+const db = mysql.createPool({
+
+    host: "localhost",
+
+    user: "root",
+
+    password: process.env.DB_PASSWORD,
+
+    database: "student_db",
+
+    waitForConnections: true,
+
+    connectionLimit: 10
+
+});
+
+module.exports = db;
+
+
+STEP 3: CREATE CONTROLLER
+
+File: src/controllers/userController.js
+
+const db = require("../config/database");
+
+
+// CREATE STUDENT
+
+exports.createStudent = async (req, res, next) => {
+
+    try {
+
+        const { name, email } = req.body;
+
+        if (!name || !email) {
+
+            return res.status(400).json({
+                message: "Name and email are required"
+            });
+
+        }
+
+        const [result] = await db.execute(
+
+            "INSERT INTO students (name, email) VALUES (?, ?)",
+
+            [name, email]
+
+        );
+
+        res.status(201).json({
+
+            success: true,
+
+            message: "Student created successfully",
+
+            id: result.insertId
+
+        });
+
+    } catch (error) {
+
+        if (error.code === "ER_DUP_ENTRY") {
+
+            return res.status(409).json({
+                message: "Email already exists"
+            });
+
+        }
+
+        next(error);
+
+    }
+
+};
+
+
+// GET ALL STUDENTS
+
+exports.getStudents = async (req, res, next) => {
+
+    try {
+
+        const [rows] = await db.execute(
+            "SELECT * FROM students"
+        );
+
+        res.status(200).json({
+
+            success: true,
+
+            data: rows
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+// GET SINGLE STUDENT
+
+exports.getStudentById = async (req, res, next) => {
+
+    try {
+
+        const [rows] = await db.execute(
+
+            "SELECT * FROM students WHERE id = ?",
+
+            [req.params.id]
+
+        );
+
+        if (rows.length === 0) {
+
+            return res.status(404).json({
+                message: "Student not found"
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            data: rows[0]
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+// UPDATE STUDENT
+
+exports.updateStudent = async (req, res, next) => {
+
+    try {
+
+        const { name, email } = req.body;
+
+        if (!name || !email) {
+
+            return res.status(400).json({
+                message: "Name and email are required"
+            });
+
+        }
+
+        const [result] = await db.execute(
+
+            "UPDATE students SET name = ?, email = ? WHERE id = ?",
+
+            [name, email, req.params.id]
+
+        );
+
+        if (result.affectedRows === 0) {
+
+            return res.status(404).json({
+                message: "Student not found"
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "Student updated successfully"
+
+        });
+
+    } catch (error) {
+
+        if (error.code === "ER_DUP_ENTRY") {
+
+            return res.status(409).json({
+                message: "Email already exists"
+            });
+
+        }
+
+        next(error);
+
+    }
+
+};
+
+
+// DELETE STUDENT
+
+exports.deleteStudent = async (req, res, next) => {
+
+    try {
+
+        const [result] = await db.execute(
+
+            "DELETE FROM students WHERE id = ?",
+
+            [req.params.id]
+
+        );
+
+        if (result.affectedRows === 0) {
+
+            return res.status(404).json({
+                message: "Student not found"
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "Student deleted successfully"
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+STEP 4: CREATE ROUTES
+
+File: src/routes/userRoutes.js
+
+const express = require("express");
+
+const router = express.Router();
+
+const controller = require("../controllers/userController");
+
+router.post("/", controller.createStudent);
+
+router.get("/", controller.getStudents);
+
+router.get("/:id", controller.getStudentById);
+
+router.put("/:id", controller.updateStudent);
+
+router.delete("/:id", controller.deleteStudent);
+
+module.exports = router;
+
+
+STEP 5: CONNECT ROUTES TO SERVER
+
+File: src/app.js
+
+require("dotenv").config();
+
+const express = require("express");
+
+const app = express();
+
+const userRoutes = require("./routes/userRoutes");
+
+const PORT = process.env.PORT || 3000;
+
+
+// Middleware
+app.use(express.json());
+
+
+// API routes
+app.use("/api/students", userRoutes);
+
+
+// 404 handler
+app.use((req, res) => {
+
+    res.status(404).json({
+
+        success: false,
+
+        message: "Endpoint not found"
+
+    });
+
+});
+
+
+// Central error handler
+app.use((err, req, res, next) => {
+
+    console.error(err);
+
+    res.status(500).json({
+
+        success: false,
+
+        message: "Internal server error"
+
+    });
+
+});
+
+
+// Start server
+app.listen(PORT, () => {
+
+    console.log(`Server running on port ${PORT}`);
+
+});
+
+
+============================================================
+28. TESTING REST API WITH POSTMAN
+============================================================
+
+WHAT IS POSTMAN?
+
+Postman is an API development and testing platform.
+
+It allows developers to send HTTP requests and inspect
+server responses.
+
+BASE URL:
+
+http://localhost:3000/api/students
+
+TEST 1: CREATE STUDENT
+
+Method: POST
+
+URL:
+http://localhost:3000/api/students
+
+Body -> raw -> JSON:
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com"
+}
+
+Expected status:
+
+201 Created
+
+
+TEST 2: GET ALL STUDENTS
+
+Method: GET
+
+URL:
+http://localhost:3000/api/students
+
+Expected status:
+
+200 OK
+
+
+TEST 3: GET SINGLE STUDENT
+
+Method: GET
+
+URL:
+http://localhost:3000/api/students/1
+
+Expected status:
+
+200 OK
+
+
+TEST 4: UPDATE STUDENT
+
+Method: PUT
+
+URL:
+http://localhost:3000/api/students/1
+
+Body:
+
+{
+    "name": "Hasib Ahmed",
+    "email": "hasib@example.com"
+}
+
+Expected status:
+
+200 OK
+
+
+TEST 5: DELETE STUDENT
+
+Method: DELETE
+
+URL:
+http://localhost:3000/api/students/1
+
+Expected status:
+
+200 OK
+
+
+TEST 6: INVALID REQUEST
+
+Method: GET
+
+URL:
+http://localhost:3000/api/students/9999
+
+Expected status:
+
+404 Not Found
+
+
+============================================================
+29. REST API VS SOAP VS GRAPHQL
+============================================================
+
+REST API:
+
+- Architectural style
+- Commonly uses HTTP
+- Uses resource-based endpoints
+- Commonly exchanges JSON
+- Supports multiple HTTP methods
+
+SOAP:
+
+- Protocol
+- Uses XML-based messaging
+- Has formal communication standards
+- Often used in enterprise systems
+
+GRAPHQL:
+
+- API query language and runtime
+- Developed by Facebook (Meta)
+- Usually exposes a single endpoint
+- Clients request specific fields
+- Helps avoid over-fetching and under-fetching
+
+COMPARISON:
+
+REST:
+Multiple resource endpoints.
+
+SOAP:
+Structured XML-based messaging.
+
+GraphQL:
+Client-defined data queries.
+
+
+============================================================
+30. COMMON REST API INTERVIEW QUESTIONS
+============================================================
+
+Q1. What is an API?
+
+Answer:
+An API is an interface that allows different software
+applications to communicate and exchange information.
+
+Q2. What is REST?
+
+Answer:
+REST is an architectural style for designing network-based
+applications using constraints such as statelessness,
+client-server separation and a uniform interface.
+
+Q3. What is a REST API?
+
+Answer:
+A REST API is an API that follows REST architectural
+principles and commonly uses HTTP methods to interact
+with resources.
+
+Q4. What is HTTP?
+
+Answer:
+HTTP is an application-layer protocol used for
+communication between clients and servers.
+
+Q5. What is the difference between REST and REST API?
+
+Answer:
+REST is the architectural style. A REST API is an
+implementation of an API using REST principles.
+
+Q6. What are HTTP methods?
+
+Answer:
+GET, POST, PUT, PATCH and DELETE are commonly used
+HTTP methods in REST APIs.
+
+Q7. Difference between PUT and PATCH?
+
+Answer:
+PUT generally replaces the complete resource representation.
+PATCH modifies only selected fields.
+
+Q8. What is JSON?
+
+Answer:
+JSON is a lightweight data-interchange format used
+to exchange structured information between applications.
+
+Q9. What is an endpoint?
+
+Answer:
+An endpoint is a specific API address through which
+a client accesses a resource or performs an operation.
+
+Q10. What is CRUD?
+
+Answer:
+CRUD means Create, Read, Update and Delete.
+
+Q11. What is statelessness?
+
+Answer:
+Statelessness means each request contains the necessary
+information for processing without relying on client
+session state stored between requests.
+
+Q12. What is middleware?
+
+Answer:
+Middleware is a function that executes during the
+request-response cycle and can process requests,
+modify responses or pass control to the next function.
+
+Q13. What is JWT?
+
+Answer:
+JWT is a compact token format used to securely represent
+claims between parties. It is commonly used for
+authentication and authorization.
+
+Q14. What is CORS?
+
+Answer:
+CORS is a browser security mechanism that controls
+cross-origin access to resources.
+
+Q15. Difference between authentication and authorization?
+
+Answer:
+Authentication verifies identity.
+Authorization checks permissions.
+
+Q16. What is the difference between 401 and 403?
+
+Answer:
+401 means valid authentication is missing or not provided.
+403 means access is forbidden due to insufficient
+permissions.
+
+Q17. What is API versioning?
+
+Answer:
+API versioning allows developers to introduce changes
+while maintaining compatibility with existing clients.
+
+Q18. Why do we use Postman?
+
+Answer:
+Postman helps developers test APIs by sending HTTP
+requests and examining responses.
+
+Q19. What is SQL injection?
+
+Answer:
+SQL injection is a security vulnerability where
+malicious SQL input manipulates database queries.
+
+Q20. How do you prevent SQL injection?
+
+Answer:
+Use parameterized queries, prepared statements,
+input validation and least-privilege database accounts.
+
+Q21. What is rate limiting?
+
+Answer:
+Rate limiting restricts how frequently a client can
+make requests within a specified time period.
+
+Q22. What is API pagination?
+
+Answer:
+Pagination divides large datasets into smaller
+pages to improve performance and usability.
+
+Q23. What is the difference between req.params and
+req.query?
+
+Answer:
+req.params accesses route parameters.
+req.query accesses URL query parameters.
+
+Q24. What is req.body?
+
+Answer:
+It contains the parsed request body, commonly submitted
+using POST, PUT or PATCH.
+
+Q25. What is express.json()?
+
+Answer:
+It is Express middleware that parses incoming JSON
+request bodies and makes the resulting object available
+through req.body.
+
+Q26. What is Node.js?
+
+Answer:
+Node.js is a JavaScript runtime environment that allows
+JavaScript to execute outside the browser.
+
+Q27. What is Express.js?
+
+Answer:
+Express.js is a Node.js web framework used to build
+web applications and REST APIs.
+
+Q28. What is a 404 error?
+
+Answer:
+It indicates that the requested resource or endpoint
+could not be found.
+
+Q29. What is a 500 error?
+
+Answer:
+It indicates an unexpected server-side failure.
+
+Q30. Can REST APIs use XML?
+
+Answer:
+Yes. REST does not require JSON. It can use JSON, XML,
+plain text and other representations.
+
+Q31. Is REST a protocol?
+
+Answer:
+No. REST is an architectural style. HTTP is a protocol.
+
+Q32. What does idempotent mean?
+
+Answer:
+An operation is idempotent if repeating the same
+request has the same intended effect as performing
+it once.
+
+GET, PUT and DELETE are defined as idempotent methods.
+
+POST is generally not idempotent.
+
+Q33. What is the difference between synchronous and
+asynchronous operations in Node.js?
+
+Answer:
+Synchronous operations block execution until they finish.
+Asynchronous operations allow the event loop to continue
+handling other work while waiting for operations such
+as database queries.
+
+Q34. What is HATEOAS?
+
+Answer:
+HATEOAS means Hypermedia as the Engine of Application
+State. It allows API responses to provide links that
+help clients discover available actions.
+
+Q35. Why use HTTPS instead of HTTP?
+
+Answer:
+HTTPS encrypts communication using TLS, protecting
+data confidentiality and integrity during transmission.
+
+
+============================================================
+31. IMPORTANT PRACTICAL COMMANDS
+============================================================
+
+CREATE PROJECT:
+
+mkdir rest-api
+cd rest-api
+
+INITIALIZE:
+
+npm init -y
+
+INSTALL EXPRESS:
+
+npm install express
+
+INSTALL MYSQL:
+
+npm install mysql2
+
+INSTALL ENVIRONMENT CONFIGURATION:
+
+npm install dotenv
+
+INSTALL DEVELOPMENT TOOL:
+
+npm install --save-dev nodemon
+
+RUN:
+
+node src/app.js
+
+OR:
+
+npx nodemon src/app.js
+
+
+============================================================
+32. FINAL REVISION - QUICK REFERENCE
+============================================================
+
+API:
+Communication interface between software applications.
+
+REST:
+Architectural style.
+
+REST API:
+API designed using REST principles.
+
+HTTP:
+Application-layer communication protocol.
+
+JSON:
+Data interchange format.
+
+CRUD:
+Create, Read, Update, Delete.
+
+GET:
+Retrieve data.
+
+POST:
+Create data.
+
+PUT:
+Replace a resource.
+
+PATCH:
+Partially update a resource.
+
+DELETE:
+Delete a resource.
+
+200:
+Success.
+
+201:
+Created.
+
+204:
+Success without response content.
+
+400:
+Bad request.
+
+401:
+Authentication required or invalid.
+
+403:
+Forbidden.
+
+404:
+Not found.
+
+409:
+Conflict.
+
+422:
+Unprocessable content.
+
+429:
+Too many requests.
+
+500:
+Internal server error.
+
+JWT:
+Token format commonly used for authentication.
+
+CORS:
+Browser cross-origin access control.
+
+Middleware:
+Function executed during request-response processing.
+
+Endpoint:
+Specific API address.
+
+Stateless:
+No dependence on client session state between requests.
+
+Postman:
+API testing platform.
+
+Node.js:
+JavaScript runtime.
+
+Express.js:
+Node.js web framework.
+
+MySQL:
+Relational database management system.
+
+SQL Injection:
+Manipulation of database queries through malicious input.
+
+Rate Limiting:
+Restricting request frequency.
+
+Pagination:
+Dividing large results into smaller pages.
+
+Authentication:
+Verifying identity.
+
+Authorization:
+Checking permissions.
+
+============================================================
+END OF REST API STUDY NOTES
+============================================================

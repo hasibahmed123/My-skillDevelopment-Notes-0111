@@ -1,0 +1,1857 @@
+============================================================
+     REST API IN BACKEND DEVELOPMENT
+       PRACTICAL IMPLEMENTATION GUIDE
+============================================================
+
+TECHNOLOGIES:
+- JavaScript
+- Node.js
+- Express.js
+- MySQL
+- Postman
+- REST API
+
+PROJECT:
+Simple User Management Backend API
+
+
+============================================================
+01. UNDERSTANDING THE BACKEND DEVELOPMENT PROCESS
+============================================================
+
+In backend development, we build a server that handles
+requests from frontend applications.
+
+Example:
+
+React Frontend
+      |
+      | HTTP Request (JSON)
+      v
+Node.js + Express Backend
+      |
+      | SQL Query
+      v
+MySQL Database
+      |
+      | Database Result
+      v
+Express Backend
+      |
+      | HTTP Response (JSON)
+      v
+React Frontend
+
+WHAT DOES THE BACKEND DO?
+
+1. Receives requests from frontend.
+2. Identifies the requested API endpoint.
+3. Validates incoming data.
+4. Executes business logic.
+5. Communicates with the database.
+6. Processes database results.
+7. Sends an HTTP response.
+
+Example:
+
+Frontend wants to register a user.
+
+Frontend sends:
+
+POST /api/users
+
+Backend:
+- Receives name and email.
+- Validates the information.
+- Inserts the user into MySQL.
+- Returns a success response.
+
+This is the basic REST API development workflow.
+
+
+============================================================
+02. INITIALIZE THE BACKEND PROJECT
+============================================================
+
+STEP 1: CREATE PROJECT
+
+mkdir user-management-api
+
+cd user-management-api
+
+STEP 2: INITIALIZE NODE PROJECT
+
+npm init -y
+
+This creates package.json.
+
+package.json manages:
+- Project information
+- Dependencies
+- Scripts
+- Project configuration
+
+STEP 3: INSTALL PACKAGES
+
+npm install express mysql2 dotenv cors
+
+npm install --save-dev nodemon
+
+PACKAGE EXPLANATION:
+
+express:
+Creates the backend server and API routes.
+
+mysql2:
+Connects Node.js with MySQL.
+
+dotenv:
+Loads environment variables from .env.
+
+cors:
+Allows configured frontend origins to access
+the backend through browsers.
+
+nodemon:
+Automatically restarts the server when files change.
+
+
+============================================================
+03. PROJECT FILE ARCHITECTURE
+============================================================
+
+user-management-api/
+|
+|-- node_modules/
+|
+|-- src/
+|   |
+|   |-- config/
+|   |   |-- db.js
+|   |
+|   |-- controllers/
+|   |   |-- userController.js
+|   |
+|   |-- routes/
+|   |   |-- userRoutes.js
+|   |
+|   |-- middleware/
+|   |   |-- errorHandler.js
+|   |
+|   |-- app.js
+|
+|-- .env
+|-- .gitignore
+|-- package.json
+
+FILE RESPONSIBILITIES:
+
+app.js:
+Main application entry point.
+
+config/db.js:
+Database connection.
+
+routes/userRoutes.js:
+Defines API endpoints.
+
+controllers/userController.js:
+Contains API logic.
+
+middleware/errorHandler.js:
+Handles application errors.
+
+.env:
+Stores environment variables.
+
+.gitignore:
+Prevents sensitive files from being uploaded.
+
+
+============================================================
+04. CREATE MYSQL DATABASE
+============================================================
+
+Open MySQL Workbench or MySQL command line.
+
+CREATE DATABASE user_management;
+
+USE user_management;
+
+CREATE TABLE users (
+
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    name VARCHAR(100) NOT NULL,
+
+    email VARCHAR(150) UNIQUE NOT NULL,
+
+    password VARCHAR(255) NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+);
+
+EXPLANATION:
+
+CREATE DATABASE:
+Creates a new database.
+
+CREATE TABLE:
+Creates a table.
+
+id:
+Unique identifier for every user.
+
+AUTO_INCREMENT:
+Automatically generates IDs.
+
+PRIMARY KEY:
+Uniquely identifies each record.
+
+NOT NULL:
+Prevents empty values.
+
+UNIQUE:
+Prevents duplicate email addresses.
+
+VARCHAR:
+Stores text.
+
+TIMESTAMP:
+Stores date and time.
+
+
+============================================================
+05. CONFIGURE ENVIRONMENT VARIABLES
+============================================================
+
+Create:
+
+.env
+
+CODE:
+
+PORT=3000
+
+DB_HOST=localhost
+
+DB_USER=root
+
+DB_PASSWORD=your_password
+
+DB_NAME=user_management
+
+EXPLANATION:
+
+These variables store configuration information.
+
+Instead of writing database credentials directly
+inside JavaScript files, we load them from .env.
+
+IMPORTANT:
+
+Never upload .env to GitHub.
+
+Create:
+
+.gitignore
+
+CODE:
+
+node_modules/
+.env
+
+
+============================================================
+06. CONNECT NODE.JS WITH MYSQL
+============================================================
+
+File:
+
+src/config/db.js
+
+CODE:
+
+const mysql = require("mysql2/promise");
+
+const db = mysql.createPool({
+
+    host: process.env.DB_HOST,
+
+    user: process.env.DB_USER,
+
+    password: process.env.DB_PASSWORD,
+
+    database: process.env.DB_NAME,
+
+    waitForConnections: true,
+
+    connectionLimit: 10
+
+});
+
+module.exports = db;
+
+
+EXPLANATION:
+
+mysql2/promise:
+Allows database operations using async/await.
+
+createPool():
+Creates a database connection pool.
+
+host:
+Database server address.
+
+user:
+Database username.
+
+password:
+Database password.
+
+database:
+Database name.
+
+connectionLimit:
+Maximum number of connections in the pool.
+
+module.exports:
+Makes the database connection available
+to other JavaScript files.
+
+WHY CONNECTION POOL?
+
+Instead of creating a completely new database
+connection for every request, the application
+reuses connections from the pool.
+
+
+============================================================
+07. CREATE THE EXPRESS SERVER
+============================================================
+
+File:
+
+src/app.js
+
+CODE:
+
+require("dotenv").config();
+
+const express = require("express");
+
+const cors = require("cors");
+
+const app = express();
+
+const PORT = process.env.PORT || 3000;
+
+
+// MIDDLEWARE
+
+app.use(cors());
+
+app.use(express.json());
+
+
+// TEST ROUTE
+
+app.get("/", (req, res) => {
+
+    res.send("Backend API is running");
+
+});
+
+
+// SERVER START
+
+app.listen(PORT, () => {
+
+    console.log(`Server running on port ${PORT}`);
+
+});
+
+
+EXPLANATION:
+
+require("dotenv").config():
+Loads environment variables.
+
+express():
+Creates an Express application.
+
+cors():
+Enables cross-origin browser access according
+to its configuration.
+
+express.json():
+Parses incoming JSON request bodies.
+
+app.get():
+Creates a GET endpoint.
+
+app.listen():
+Starts the backend server.
+
+TEST:
+
+Run:
+
+node src/app.js
+
+OR:
+
+npx nodemon src/app.js
+
+Open browser:
+
+http://localhost:3000
+
+OUTPUT:
+
+Backend API is running
+
+
+============================================================
+08. UNDERSTANDING API ROUTES
+============================================================
+
+A route defines how the backend responds to a particular
+HTTP method and URL.
+
+Example:
+
+GET /api/users
+
+POST /api/users
+
+GET /api/users/5
+
+PUT /api/users/5
+
+DELETE /api/users/5
+
+We separate routes from controllers to keep the code
+organized.
+
+File:
+
+src/routes/userRoutes.js
+
+CODE:
+
+const express = require("express");
+
+const router = express.Router();
+
+const userController = require("../controllers/userController");
+
+
+// CREATE USER
+router.post("/", userController.createUser);
+
+
+// GET ALL USERS
+router.get("/", userController.getUsers);
+
+
+// GET SINGLE USER
+router.get("/:id", userController.getUserById);
+
+
+// UPDATE USER
+router.put("/:id", userController.updateUser);
+
+
+// DELETE USER
+router.delete("/:id", userController.deleteUser);
+
+
+module.exports = router;
+
+
+EXPLANATION:
+
+express.Router():
+Creates a separate route handler.
+
+router.post():
+Handles POST requests.
+
+router.get():
+Handles GET requests.
+
+router.put():
+Handles PUT requests.
+
+router.delete():
+Handles DELETE requests.
+
+module.exports:
+Exports the router.
+
+IMPORTANT:
+
+The router defines WHERE a request goes.
+
+The controller defines WHAT happens when
+that request arrives.
+
+
+============================================================
+09. UNDERSTANDING CONTROLLERS
+============================================================
+
+A controller contains the main logic for handling
+API requests.
+
+For example:
+
+When a user sends:
+
+POST /api/users
+
+The controller:
+
+1. Reads the request body.
+2. Validates the information.
+3. Executes an SQL query.
+4. Receives the database result.
+5. Returns an HTTP response.
+
+File:
+
+src/controllers/userController.js
+
+CODE:
+
+const db = require("../config/db");
+
+
+// CREATE USER
+
+exports.createUser = async (req, res, next) => {
+
+    try {
+
+        const { name, email, password } = req.body;
+
+        // Validation
+        if (!name || !email || !password) {
+
+            return res.status(400).json({
+
+                message: "All fields are required"
+
+            });
+
+        }
+
+        // Database query
+        const [result] = await db.execute(
+
+            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+
+            [name, email, password]
+
+        );
+
+        // Response
+        res.status(201).json({
+
+            success: true,
+
+            message: "User created successfully",
+
+            userId: result.insertId
+
+        });
+
+    } catch (error) {
+
+        if (error.code === "ER_DUP_ENTRY") {
+
+            return res.status(409).json({
+
+                message: "Email already exists"
+
+            });
+
+        }
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+req.body:
+Receives frontend data.
+
+const { name, email, password }:
+Extracts values from the request body.
+
+if (!name || !email || !password):
+Checks whether required fields exist.
+
+db.execute():
+Executes SQL query.
+
+?:
+Placeholder for parameterized SQL values.
+
+await:
+Waits for the database operation to complete.
+
+result.insertId:
+Returns the automatically generated user ID.
+
+res.status(201):
+Sends the HTTP status code.
+
+res.json():
+Returns JSON to the client.
+
+try/catch:
+Handles errors.
+
+next(error):
+Passes unexpected errors to error-handling middleware.
+
+
+============================================================
+10. GET ALL USERS
+============================================================
+
+Add this to:
+
+src/controllers/userController.js
+
+CODE:
+
+exports.getUsers = async (req, res, next) => {
+
+    try {
+
+        const [users] = await db.execute(
+            "SELECT id, name, email, created_at FROM users"
+        );
+
+        res.status(200).json({
+
+            success: true,
+
+            data: users
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+SELECT:
+Retrieves records from the database.
+
+FROM users:
+Specifies the table.
+
+The query returns all users.
+
+Notice:
+
+We are not selecting the password column.
+
+Never return user passwords in API responses,
+even when they are hashed.
+
+
+============================================================
+11. GET A SINGLE USER
+============================================================
+
+CODE:
+
+exports.getUserById = async (req, res, next) => {
+
+    try {
+
+        const { id } = req.params;
+
+        const [users] = await db.execute(
+
+            "SELECT id, name, email FROM users WHERE id = ?",
+
+            [id]
+
+        );
+
+        if (users.length === 0) {
+
+            return res.status(404).json({
+
+                message: "User not found"
+
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            data: users[0]
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+req.params:
+Accesses route parameters.
+
+Example:
+
+GET /api/users/5
+
+req.params.id = 5
+
+WHERE id = ?:
+Finds the user with the specified ID.
+
+users.length === 0:
+Checks whether the user exists.
+
+users[0]:
+Returns the first matching record.
+
+
+============================================================
+12. UPDATE A USER
+============================================================
+
+CODE:
+
+exports.updateUser = async (req, res, next) => {
+
+    try {
+
+        const { name, email } = req.body;
+
+        const { id } = req.params;
+
+        if (!name || !email) {
+
+            return res.status(400).json({
+
+                message: "Name and email are required"
+
+            });
+
+        }
+
+        const [result] = await db.execute(
+
+            "UPDATE users SET name = ?, email = ? WHERE id = ?",
+
+            [name, email, id]
+
+        );
+
+        if (result.affectedRows === 0) {
+
+            return res.status(404).json({
+
+                message: "User not found"
+
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "User updated successfully"
+
+        });
+
+    } catch (error) {
+
+        if (error.code === "ER_DUP_ENTRY") {
+
+            return res.status(409).json({
+
+                message: "Email already exists"
+
+            });
+
+        }
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+UPDATE:
+Modifies existing database records.
+
+SET:
+Defines the new values.
+
+WHERE:
+Specifies which record to update.
+
+affectedRows:
+Indicates whether any rows were changed.
+
+IMPORTANT:
+
+This example uses PUT because both name and email
+are required.
+
+A PATCH endpoint would allow updating only one
+or more selected fields.
+
+
+============================================================
+13. DELETE A USER
+============================================================
+
+CODE:
+
+exports.deleteUser = async (req, res, next) => {
+
+    try {
+
+        const { id } = req.params;
+
+        const [result] = await db.execute(
+
+            "DELETE FROM users WHERE id = ?",
+
+            [id]
+
+        );
+
+        if (result.affectedRows === 0) {
+
+            return res.status(404).json({
+
+                message: "User not found"
+
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "User deleted successfully"
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+DELETE FROM:
+Deletes database records.
+
+WHERE id = ?:
+Targets a specific user.
+
+affectedRows:
+Checks whether a record was deleted.
+
+
+============================================================
+14. CONNECT ROUTES WITH EXPRESS SERVER
+============================================================
+
+Now open:
+
+src/app.js
+
+UPDATE THE CODE:
+
+require("dotenv").config();
+
+const express = require("express");
+
+const cors = require("cors");
+
+const app = express();
+
+const userRoutes = require("./routes/userRoutes");
+
+const PORT = process.env.PORT || 3000;
+
+
+// MIDDLEWARE
+
+app.use(cors());
+
+app.use(express.json());
+
+
+// MAIN API ROUTE
+
+app.use("/api/users", userRoutes);
+
+
+// HOME ROUTE
+
+app.get("/", (req, res) => {
+
+    res.send("User Management API Running");
+
+});
+
+
+// 404 HANDLER
+
+app.use((req, res) => {
+
+    res.status(404).json({
+
+        message: "API endpoint not found"
+
+    });
+
+});
+
+
+// ERROR HANDLER
+
+app.use((err, req, res, next) => {
+
+    console.error(err);
+
+    res.status(500).json({
+
+        message: "Internal server error"
+
+    });
+
+});
+
+
+// START SERVER
+
+app.listen(PORT, () => {
+
+    console.log(`Server running on port ${PORT}`);
+
+});
+
+
+EXPLANATION:
+
+app.use("/api/users", userRoutes);
+
+This connects the user router with the Express server.
+
+For example:
+
+router.get("/")
+
+Becomes:
+
+GET /api/users
+
+router.get("/:id")
+
+Becomes:
+
+GET /api/users/:id
+
+This is how route integration works.
+
+
+============================================================
+15. COMPLETE API ENDPOINT LIST
+============================================================
+
+BASE URL:
+
+http://localhost:3000/api/users
+
+METHOD     ENDPOINT          PURPOSE
+------------------------------------------------------------
+POST       /                 Create a user
+GET        /                 Get all users
+GET        /:id              Get one user
+PUT        /:id              Update a user
+DELETE     /:id              Delete a user
+
+EXAMPLE:
+
+POST /api/users
+GET /api/users
+GET /api/users/5
+PUT /api/users/5
+DELETE /api/users/5
+
+
+============================================================
+16. TEST THE BACKEND USING POSTMAN
+============================================================
+
+Postman is used to test API endpoints without building
+a frontend application.
+
+TEST 1: CREATE USER
+
+Method: POST
+
+URL:
+
+http://localhost:3000/api/users
+
+Body -> raw -> JSON:
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com",
+    "password": "12345678"
+}
+
+Expected:
+
+201 Created
+
+Response:
+
+{
+    "success": true,
+    "message": "User created successfully",
+    "userId": 1
+}
+
+
+TEST 2: GET ALL USERS
+
+Method: GET
+
+URL:
+
+http://localhost:3000/api/users
+
+Expected:
+
+200 OK
+
+Response:
+
+{
+    "success": true,
+    "data": [
+        {
+            "id": 1,
+            "name": "Hasib",
+            "email": "hasib@example.com"
+        }
+    ]
+}
+
+
+TEST 3: GET ONE USER
+
+Method: GET
+
+URL:
+
+http://localhost:3000/api/users/1
+
+Expected:
+
+200 OK
+
+
+TEST 4: UPDATE USER
+
+Method: PUT
+
+URL:
+
+http://localhost:3000/api/users/1
+
+Body:
+
+{
+    "name": "Hasib Ahmed",
+    "email": "hasib@example.com"
+}
+
+Expected:
+
+200 OK
+
+
+TEST 5: DELETE USER
+
+Method: DELETE
+
+URL:
+
+http://localhost:3000/api/users/1
+
+Expected:
+
+200 OK
+
+
+============================================================
+17. HOW TO INTEGRATE REST API WITH REACT
+============================================================
+
+Now imagine we have completed the backend.
+
+We need to connect it with a React frontend.
+
+React communicates with the backend using HTTP requests.
+
+We can use:
+
+- Fetch API
+- Axios
+
+OPTION 1: USING FETCH
+
+GET USERS:
+
+async function getUsers() {
+
+    const response = await fetch(
+        "http://localhost:3000/api/users"
+    );
+
+    const data = await response.json();
+
+    console.log(data);
+
+}
+
+getUsers();
+
+
+EXPLANATION:
+
+fetch():
+Sends an HTTP request.
+
+response.json():
+Converts the JSON response into a JavaScript object.
+
+console.log():
+Displays the returned data.
+
+
+POST USER:
+
+async function createUser() {
+
+    const response = await fetch(
+        "http://localhost:3000/api/users",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                name: "Rahim",
+
+                email: "rahim@example.com",
+
+                password: "12345678"
+
+            })
+
+        }
+    );
+
+    const data = await response.json();
+
+    console.log(data);
+
+}
+
+createUser();
+
+
+EXPLANATION:
+
+method:
+Defines the HTTP method.
+
+headers:
+Specifies JSON request format.
+
+JSON.stringify():
+Converts the JavaScript object into JSON text.
+
+body:
+Contains the information sent to the backend.
+
+IMPORTANT:
+
+Fetch does not automatically throw an error for
+HTTP responses such as 400 or 500.
+
+Always check response.ok in production code.
+
+
+OPTION 2: USING AXIOS
+
+INSTALL:
+
+npm install axios
+
+GET REQUEST:
+
+import axios from "axios";
+
+async function getUsers() {
+
+    const response = await axios.get(
+        "http://localhost:3000/api/users"
+    );
+
+    console.log(response.data);
+
+}
+
+
+POST REQUEST:
+
+async function createUser() {
+
+    const response = await axios.post(
+
+        "http://localhost:3000/api/users",
+
+        {
+            name: "Rahim",
+
+            email: "rahim@example.com",
+
+            password: "12345678"
+        }
+
+    );
+
+    console.log(response.data);
+
+}
+
+
+EXPLANATION:
+
+axios.get():
+Sends GET request.
+
+axios.post():
+Sends POST request.
+
+response.data:
+Contains the response body.
+
+Axios automatically serializes JavaScript objects
+into JSON for typical JSON requests.
+
+FETCH VS AXIOS:
+
+FETCH:
+- Built into modern browsers.
+- No additional installation.
+- Requires manual HTTP error-status checking.
+
+AXIOS:
+- External package.
+- Automatic JSON handling.
+- Convenient request and response interceptors.
+- Rejects non-2xx HTTP responses by default.
+
+
+============================================================
+18. HOW TO HANDLE API ERRORS IN FRONTEND
+============================================================
+
+Example using Fetch:
+
+async function getUsers() {
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/users"
+        );
+
+        if (!response.ok) {
+
+            throw new Error("Failed to fetch users");
+
+        }
+
+        const data = await response.json();
+
+        console.log(data);
+
+    } catch (error) {
+
+        console.error(error.message);
+
+    }
+
+}
+
+EXPLANATION:
+
+try:
+Executes the request.
+
+if (!response.ok):
+Checks whether the HTTP response indicates success.
+
+throw:
+Creates an error when the request fails.
+
+catch:
+Handles the error.
+
+This prevents unexpected API failures from breaking
+the frontend application.
+
+
+============================================================
+19. HOW TO HANDLE ASYNC/AWAIT
+============================================================
+
+Database operations take time.
+
+Therefore, we commonly use asynchronous JavaScript.
+
+Example:
+
+async function getUsers() {
+
+    const [users] = await db.execute(
+        "SELECT * FROM users"
+    );
+
+    return users;
+
+}
+
+async:
+Declares an asynchronous function.
+
+await:
+Waits for a Promise to settle.
+
+Promise:
+An object representing the eventual result or failure
+of an asynchronous operation.
+
+Why use async/await?
+
+Because database operations do not always complete
+immediately.
+
+It makes asynchronous code easier to read.
+
+IMPORTANT:
+
+Node.js can continue handling other work while an
+asynchronous operation is waiting.
+
+
+============================================================
+20. HOW TO USE MIDDLEWARE IN BACKEND DEVELOPMENT
+============================================================
+
+Middleware runs between the incoming request and
+the final route handler.
+
+Example:
+
+const logger = (req, res, next) => {
+
+    console.log(req.method, req.url);
+
+    next();
+
+};
+
+app.use(logger);
+
+If someone sends:
+
+GET /api/users
+
+Console output:
+
+GET /api/users
+
+COMMON USES:
+
+1. Logging
+2. Authentication
+3. Authorization
+4. Validation
+5. CORS
+6. Error handling
+
+Example authentication middleware:
+
+function authMiddleware(req, res, next) {
+
+    const token = req.headers.authorization;
+
+    if (!token) {
+
+        return res.status(401).json({
+
+            message: "Access denied"
+
+        });
+
+    }
+
+    next();
+
+}
+
+USAGE:
+
+app.get(
+    "/api/profile",
+    authMiddleware,
+    (req, res) => {
+
+        res.json({
+
+            message: "Protected profile"
+
+        });
+
+    }
+);
+
+Note:
+This is only a demonstration of checking for a token.
+A real authentication middleware must verify the token.
+
+
+============================================================
+21. HOW TO HANDLE ENVIRONMENT AND CONFIGURATION
+============================================================
+
+Different environments can use different settings.
+
+DEVELOPMENT:
+Local testing.
+
+PRODUCTION:
+Live deployed application.
+
+Example:
+
+Development:
+
+PORT=3000
+
+Production:
+
+PORT=5000
+
+The application reads the configuration through:
+
+process.env.PORT
+
+Example:
+
+const PORT = process.env.PORT || 3000;
+
+This allows configuration without changing application
+source code.
+
+
+============================================================
+22. BASIC BACKEND DEVELOPMENT WORKFLOW
+============================================================
+
+Whenever you receive a backend API development task,
+follow this sequence:
+
+STEP 1:
+Understand the requirements.
+
+Example:
+Build a user registration API.
+
+STEP 2:
+Identify required database tables.
+
+Example:
+users table.
+
+STEP 3:
+Create the database and tables.
+
+STEP 4:
+Initialize Node.js project.
+
+STEP 5:
+Install required dependencies.
+
+STEP 6:
+Configure database connection.
+
+STEP 7:
+Create Express server.
+
+STEP 8:
+Create API routes.
+
+STEP 9:
+Write controller logic.
+
+STEP 10:
+Validate incoming requests.
+
+STEP 11:
+Execute database queries.
+
+STEP 12:
+Return appropriate HTTP responses.
+
+STEP 13:
+Handle errors.
+
+STEP 14:
+Test using Postman.
+
+STEP 15:
+Connect the frontend.
+
+STEP 16:
+Deploy the backend.
+
+
+============================================================
+23. COMMON BACKEND DEVELOPMENT PROBLEMS
+============================================================
+
+PROBLEM 1:
+req.body returns undefined.
+
+REASON:
+JSON middleware is missing.
+
+SOLUTION:
+
+app.use(express.json());
+
+
+PROBLEM 2:
+Database connection fails.
+
+POSSIBLE REASONS:
+
+- Incorrect password.
+- Wrong database name.
+- MySQL server is not running.
+- Incorrect host or port.
+
+PROBLEM 3:
+Cannot GET /api/users.
+
+REASON:
+
+- Incorrect endpoint.
+- Route not registered.
+- Wrong HTTP method.
+
+PROBLEM 4:
+CORS error.
+
+REASON:
+
+Browser blocks cross-origin access because the
+server has not provided the required CORS permission.
+
+SOLUTION:
+
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
+
+PROBLEM 5:
+Duplicate email error.
+
+REASON:
+
+Email already exists and database UNIQUE constraint
+prevents duplicate insertion.
+
+SOLUTION:
+
+Handle ER_DUP_ENTRY and return HTTP 409.
+
+PROBLEM 6:
+SQL injection vulnerability.
+
+SOLUTION:
+
+Use parameterized queries.
+
+BAD:
+
+const sql = `SELECT * FROM users WHERE id = ${id}`;
+
+GOOD:
+
+const sql = "SELECT * FROM users WHERE id = ?";
+
+db.execute(sql, [id]);
+
+
+============================================================
+24. BASIC SECURITY IMPROVEMENTS
+============================================================
+
+The previous project is a learning example.
+
+Before using it in a real application, improve it:
+
+1. PASSWORD HASHING
+
+Install:
+
+npm install bcrypt
+
+Example:
+
+const bcrypt = require("bcrypt");
+
+const hashedPassword = await bcrypt.hash(password, 12);
+
+Store hashedPassword instead of password.
+
+2. INPUT VALIDATION
+
+Install:
+
+npm install express-validator
+
+Validate email format, required fields and password length.
+
+3. SECURITY HEADERS
+
+Install:
+
+npm install helmet
+
+Use:
+
+const helmet = require("helmet");
+
+app.use(helmet());
+
+4. RATE LIMITING
+
+Install:
+
+npm install express-rate-limit
+
+Protect sensitive endpoints such as login and registration.
+
+5. CORS CONFIGURATION
+
+Allow only trusted frontend origins.
+
+6. AUTHENTICATION
+
+Use properly verified JWTs or secure server-side sessions.
+
+7. AUTHORIZATION
+
+Check whether the current user can access the requested
+resource.
+
+8. DATABASE SECURITY
+
+Use parameterized queries and a database account
+with limited privileges.
+
+9. HTTPS
+
+Use HTTPS in production.
+
+
+============================================================
+25. PRACTICAL EXAM QUESTIONS
+============================================================
+
+TASK 1:
+Create an Express server on port 3000.
+
+TASK 2:
+Create a GET endpoint /api/products.
+
+TASK 3:
+Create a POST endpoint /api/products.
+
+TASK 4:
+Receive product name and price from req.body.
+
+TASK 5:
+Insert product information into MySQL.
+
+TASK 6:
+Retrieve all products from MySQL.
+
+TASK 7:
+Retrieve a single product using its ID.
+
+TASK 8:
+Update product information using PUT.
+
+TASK 9:
+Delete a product using DELETE.
+
+TASK 10:
+Return proper status codes for successful and failed
+requests.
+
+TASK 11:
+Connect the API with React using Axios.
+
+TASK 12:
+Handle frontend and backend errors.
+
+TASK 13:
+Add basic input validation.
+
+TASK 14:
+Prevent SQL injection using parameterized queries.
+
+TASK 15:
+Hash passwords before storing them.
+
+
+============================================================
+26. FINAL QUICK REVISION
+============================================================
+
+BACKEND:
+Handles application logic and database communication.
+
+NODE.JS:
+Runs JavaScript outside the browser.
+
+EXPRESS:
+Simplifies backend server and API development.
+
+MYSQL:
+Stores structured application data.
+
+ROUTER:
+Defines API endpoints.
+
+CONTROLLER:
+Handles request logic.
+
+MIDDLEWARE:
+Processes requests before or during route handling.
+
+REQ.BODY:
+Contains request body data.
+
+REQ.PARAMS:
+Contains route parameters.
+
+REQ.QUERY:
+Contains query parameters.
+
+RES.JSON():
+Sends JSON response.
+
+RES.STATUS():
+Sets HTTP status code.
+
+DB.EXECUTE():
+Executes SQL queries using mysql2.
+
+ASYNC:
+Declares an asynchronous function.
+
+AWAIT:
+Waits for a Promise to settle.
+
+TRY/CATCH:
+Handles errors.
+
+POSTMAN:
+Tests API endpoints.
+
+AXIOS:
+Sends HTTP requests from frontend applications.
+
+CORS:
+Controls browser-based cross-origin access.
+
+DOTENV:
+Loads environment variables.
+
+CRUD:
+Create, Read, Update, Delete.
+
+JWT:
+Token format commonly used for authentication.
+
+BCRYPT:
+Hashes passwords.
+
+HELMET:
+Sets HTTP security headers.
+
+============================================================
+                 END OF PRACTICAL NOTES
+============================================================

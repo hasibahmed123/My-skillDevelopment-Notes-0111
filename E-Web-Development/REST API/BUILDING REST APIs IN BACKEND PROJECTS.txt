@@ -1,0 +1,2081 @@
+============================================================
+       BUILDING REST APIs IN BACKEND PROJECTS
+           PRODUCTION-ORIENTED GUIDE
+============================================================
+
+TECH STACK:
+- JavaScript
+- Node.js
+- Express.js
+- MySQL
+- REST API
+- Postman
+- Git & GitHub
+
+PROJECT:
+PRODUCTION-ORIENTED USER MANAGEMENT API
+
+============================================================
+01. HOW PROFESSIONAL BACKEND API DEVELOPMENT WORKS
+============================================================
+
+In a real backend project, API development generally
+follows this workflow:
+
+1. Understand business requirements.
+2. Identify required resources.
+3. Design API endpoints.
+4. Design database tables.
+5. Create backend architecture.
+6. Configure server and database.
+7. Implement API routes.
+8. Implement controllers and business logic.
+9. Implement database operations.
+10. Add validation and security.
+11. Implement error handling.
+12. Test API endpoints.
+13. Document API endpoints.
+14. Deploy the backend.
+
+EXAMPLE REQUIREMENT:
+
+Build a User Management API.
+
+The system must allow:
+
+- User registration.
+- User login.
+- Viewing user profiles.
+- Updating user profiles.
+- Deleting user accounts.
+- Admin user management.
+
+TECHNOLOGIES:
+
+Frontend: React
+Backend: Node.js + Express
+Database: MySQL
+Authentication: JWT
+Password Security: bcrypt
+API Testing: Postman
+
+
+============================================================
+02. API DESIGN BEFORE CODING
+============================================================
+
+Before writing code, identify the resources and
+operations required.
+
+RESOURCE:
+
+Users
+
+API ENDPOINT DESIGN:
+
+METHOD     ENDPOINT             PURPOSE
+------------------------------------------------------------
+POST       /api/v1/auth/register  Register user
+POST       /api/v1/auth/login     Login user
+GET        /api/v1/users          Get users
+GET        /api/v1/users/:id      Get single user
+GET        /api/v1/users/me       Get own profile
+PATCH      /api/v1/users/me       Update own profile
+DELETE     /api/v1/users/me       Delete own account
+
+ADMIN ENDPOINTS:
+
+GET        /api/v1/admin/users
+PATCH      /api/v1/admin/users/:id
+DELETE     /api/v1/admin/users/:id
+
+WHY VERSIONING?
+
+/api/v1/
+
+It allows us to introduce a new API version later
+without immediately breaking existing clients.
+
+WHY RESOURCE-BASED NAMING?
+
+GOOD:
+GET /api/v1/users
+
+BAD:
+GET /api/v1/getAllUsers
+
+HTTP methods already describe the operation.
+
+
+============================================================
+03. PROJECT ARCHITECTURE
+============================================================
+
+Create a clean and maintainable project structure.
+
+user-management-api/
+|
+|-- src/
+|   |
+|   |-- config/
+|   |   |-- database.js
+|   |
+|   |-- routes/
+|   |   |-- authRoutes.js
+|   |   |-- userRoutes.js
+|   |
+|   |-- controllers/
+|   |   |-- authController.js
+|   |   |-- userController.js
+|   |
+|   |-- middleware/
+|   |   |-- authMiddleware.js
+|   |   |-- errorMiddleware.js
+|   |
+|   |-- services/
+|   |   |-- authService.js
+|   |   |-- userService.js
+|   |
+|   |-- validators/
+|   |   |-- authValidator.js
+|   |   |-- userValidator.js
+|   |
+|   |-- utils/
+|   |   |-- generateToken.js
+|   |
+|   |-- app.js
+|
+|-- server.js
+|-- .env
+|-- .gitignore
+|-- package.json
+
+FILE RESPONSIBILITIES:
+
+config:
+Database configuration.
+
+routes:
+Defines API endpoints.
+
+controllers:
+Receives requests and sends responses.
+
+services:
+Contains business logic and database operations.
+
+middleware:
+Authentication, authorization and error handling.
+
+validators:
+Validates incoming data.
+
+utils:
+Reusable helper functions.
+
+app.js:
+Configures Express application.
+
+server.js:
+Starts the HTTP server.
+
+IMPORTANT:
+
+This architecture separates responsibilities.
+
+It makes the project easier to maintain, debug and expand.
+
+
+============================================================
+04. INITIALIZE THE PROJECT
+============================================================
+
+Create project:
+
+mkdir user-management-api
+
+cd user-management-api
+
+Initialize:
+
+npm init -y
+
+Install dependencies:
+
+npm install express mysql2 dotenv cors bcrypt jsonwebtoken zod helmet express-rate-limit
+
+Development dependency:
+
+npm install --save-dev nodemon
+
+PACKAGE EXPLANATION:
+
+express:
+Backend framework.
+
+mysql2:
+MySQL database driver.
+
+dotenv:
+Environment configuration.
+
+cors:
+Cross-origin browser access control.
+
+bcrypt:
+Password hashing.
+
+jsonwebtoken:
+JWT generation and verification.
+
+zod:
+Input validation.
+
+helmet:
+HTTP security headers.
+
+express-rate-limit:
+Rate limiting.
+
+
+============================================================
+05. CONFIGURE PACKAGE.JSON
+============================================================
+
+Inside package.json, add scripts:
+
+"scripts": {
+
+    "start": "node server.js",
+
+    "dev": "nodemon server.js"
+
+}
+
+RUN DEVELOPMENT SERVER:
+
+npm run dev
+
+RUN PRODUCTION SERVER:
+
+npm start
+
+Development:
+Uses nodemon to restart the application automatically.
+
+Production:
+Runs Node.js normally.
+
+
+============================================================
+06. ENVIRONMENT CONFIGURATION
+============================================================
+
+Create:
+
+.env
+
+CODE:
+
+NODE_ENV=development
+
+PORT=3000
+
+DB_HOST=localhost
+
+DB_USER=root
+
+DB_PASSWORD=your_password
+
+DB_NAME=user_management
+
+JWT_SECRET=your_long_random_secret
+
+JWT_EXPIRES_IN=1h
+
+IMPORTANT:
+
+Never commit .env to GitHub.
+
+Production secrets should be configured using
+your hosting provider's environment configuration.
+
+Generate a strong random JWT secret rather than
+using an example password.
+
+
+============================================================
+07. DATABASE DESIGN
+============================================================
+
+Create MySQL database:
+
+CREATE DATABASE user_management;
+
+USE user_management;
+
+CREATE TABLE users (
+
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    name VARCHAR(100) NOT NULL,
+
+    email VARCHAR(150) NOT NULL UNIQUE,
+
+    password VARCHAR(255) NOT NULL,
+
+    role ENUM('user', 'admin') DEFAULT 'user',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP
+
+);
+
+DATABASE DESIGN EXPLANATION:
+
+id:
+Unique user identifier.
+
+name:
+User's name.
+
+email:
+Unique email address.
+
+password:
+Stores hashed password.
+
+role:
+Defines user permissions.
+
+created_at:
+Account creation timestamp.
+
+updated_at:
+Last modification timestamp.
+
+IMPORTANT:
+
+Never store plain-text passwords.
+
+The role must be controlled by the backend.
+Never allow normal users to assign themselves
+the admin role.
+
+
+============================================================
+08. DATABASE CONNECTION
+============================================================
+
+File:
+
+src/config/database.js
+
+CODE:
+
+const mysql = require("mysql2/promise");
+
+const db = mysql.createPool({
+
+    host: process.env.DB_HOST,
+
+    user: process.env.DB_USER,
+
+    password: process.env.DB_PASSWORD,
+
+    database: process.env.DB_NAME,
+
+    waitForConnections: true,
+
+    connectionLimit: 10,
+
+    queueLimit: 0
+
+});
+
+module.exports = db;
+
+
+EXPLANATION:
+
+createPool():
+Creates a reusable database connection pool.
+
+connectionLimit:
+Limits simultaneous connections in the pool.
+
+waitForConnections:
+Allows requests to wait for available connections.
+
+Why pooling?
+
+It avoids creating a completely new database
+connection for every request.
+
+Production note:
+
+Configure connection limits according to your
+database server capacity and expected application load.
+
+
+============================================================
+09. CONFIGURE EXPRESS APPLICATION
+============================================================
+
+File:
+
+src/app.js
+
+CODE:
+
+const express = require("express");
+
+const cors = require("cors");
+
+const helmet = require("helmet");
+
+const rateLimit = require("express-rate-limit");
+
+const authRoutes = require("./routes/authRoutes");
+
+const userRoutes = require("./routes/userRoutes");
+
+const errorHandler = require("./middleware/errorMiddleware");
+
+const app = express();
+
+
+// SECURITY HEADERS
+
+app.use(helmet());
+
+
+// CORS
+
+app.use(cors({
+
+    origin: process.env.FRONTEND_URL,
+
+    credentials: true
+
+}));
+
+
+// JSON BODY PARSER
+
+app.use(express.json({
+
+    limit: "10kb"
+
+}));
+
+
+// RATE LIMITING
+
+const limiter = rateLimit({
+
+    windowMs: 15 * 60 * 1000,
+
+    limit: 100,
+
+    standardHeaders: "draft-8",
+
+    legacyHeaders: false
+
+});
+
+app.use("/api", limiter);
+
+
+// HEALTH CHECK
+
+app.get("/health", (req, res) => {
+
+    res.status(200).json({
+
+        success: true,
+
+        message: "API is running"
+
+    });
+
+});
+
+
+// API ROUTES
+
+app.use("/api/v1/auth", authRoutes);
+
+app.use("/api/v1/users", userRoutes);
+
+
+// 404 HANDLER
+
+app.use((req, res, next) => {
+
+    const error = new Error("Route not found");
+
+    error.statusCode = 404;
+
+    next(error);
+
+});
+
+
+// GLOBAL ERROR HANDLER
+
+app.use(errorHandler);
+
+
+module.exports = app;
+
+
+EXPLANATION:
+
+helmet():
+Adds commonly recommended security headers.
+
+cors():
+Configures allowed frontend origins.
+
+express.json():
+Parses incoming JSON requests.
+
+limit: "10kb":
+Restricts JSON request body size.
+
+rateLimit():
+Limits request frequency.
+
+health:
+Provides an endpoint for checking server availability.
+
+app.use():
+Registers middleware and routes.
+
+IMPORTANT:
+
+FRONTEND_URL must be configured in .env.
+
+Example:
+
+FRONTEND_URL=http://localhost:5173
+
+Do not use unrestricted CORS in production
+unless your requirements specifically justify it.
+
+
+============================================================
+10. CREATE SERVER.JS
+============================================================
+
+File:
+
+server.js
+
+CODE:
+
+require("dotenv").config();
+
+const app = require("./src/app");
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+
+    console.log(`Server running on port ${PORT}`);
+
+});
+
+
+EXPLANATION:
+
+server.js:
+Starts the HTTP server.
+
+app.js:
+Contains the application configuration.
+
+Separating these responsibilities makes it easier
+to test the Express application independently.
+
+
+============================================================
+11. BUILD USER REGISTRATION API
+============================================================
+
+Registration workflow:
+
+Frontend
+   |
+   v
+POST /api/v1/auth/register
+   |
+   v
+Route
+   |
+   v
+Validation
+   |
+   v
+Controller
+   |
+   v
+Service
+   |
+   v
+Password Hashing
+   |
+   v
+MySQL INSERT
+   |
+   v
+JSON Response
+
+STEP 1: CREATE VALIDATOR
+
+File:
+
+src/validators/authValidator.js
+
+CODE:
+
+const { z } = require("zod");
+
+const registerSchema = z.object({
+
+    name: z.string().trim().min(2).max(100),
+
+    email: z.string().trim().email().max(150),
+
+    password: z.string().min(8).max(72)
+
+});
+
+module.exports = {
+
+    registerSchema
+
+};
+
+
+EXPLANATION:
+
+z.object():
+Defines expected object structure.
+
+z.string():
+Requires string input.
+
+trim():
+Removes surrounding whitespace.
+
+min():
+Defines minimum length.
+
+max():
+Defines maximum length.
+
+email():
+Checks email format.
+
+
+STEP 2: CREATE AUTH SERVICE
+
+File:
+
+src/services/authService.js
+
+CODE:
+
+const db = require("../config/database");
+
+const bcrypt = require("bcrypt");
+
+exports.register = async (userData) => {
+
+    const { name, email, password } = userData;
+
+    // Check duplicate email
+
+    const [existingUsers] = await db.execute(
+
+        "SELECT id FROM users WHERE email = ?",
+
+        [email]
+
+    );
+
+    if (existingUsers.length > 0) {
+
+        const error = new Error("Email already exists");
+
+        error.statusCode = 409;
+
+        throw error;
+
+    }
+
+    // Hash password
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Insert user
+
+    const [result] = await db.execute(
+
+        `INSERT INTO users (name, email, password)
+         VALUES (?, ?, ?)`,
+
+        [name, email, hashedPassword]
+
+    );
+
+    return {
+
+        id: result.insertId,
+
+        name,
+
+        email
+
+    };
+
+};
+
+
+EXPLANATION:
+
+Service handles the actual business operation.
+
+1. Checks whether email already exists.
+2. Hashes password.
+3. Inserts user into MySQL.
+4. Returns safe user information.
+
+bcrypt.hash():
+Converts plain-text password into a password hash.
+
+Parameterized SQL:
+Protects query values against SQL injection.
+
+IMPORTANT:
+
+The database UNIQUE constraint remains necessary
+because two simultaneous requests could both pass
+the initial duplicate check.
+
+
+STEP 3: CREATE CONTROLLER
+
+File:
+
+src/controllers/authController.js
+
+CODE:
+
+const authService = require("../services/authService");
+
+exports.register = async (req, res, next) => {
+
+    try {
+
+        const user = await authService.register(req.body);
+
+        res.status(201).json({
+
+            success: true,
+
+            message: "Registration successful",
+
+            data: user
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+Controller:
+
+- Receives request.
+- Calls service.
+- Receives result.
+- Sends HTTP response.
+
+It does not contain the database query itself.
+
+
+STEP 4: CREATE VALIDATION MIDDLEWARE
+
+File:
+
+src/middleware/validate.js
+
+CODE:
+
+module.exports = (schema) => {
+
+    return (req, res, next) => {
+
+        const result = schema.safeParse(req.body);
+
+        if (!result.success) {
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: "Validation failed",
+
+                errors: result.error.issues.map(issue => ({
+
+                    field: issue.path.join("."),
+
+                    message: issue.message
+
+                }))
+
+            });
+
+        }
+
+        req.body = result.data;
+
+        next();
+
+    };
+
+};
+
+
+EXPLANATION:
+
+safeParse():
+Validates input without throwing an exception.
+
+If invalid:
+Returns HTTP 400.
+
+If valid:
+Stores validated data in req.body.
+
+next():
+Passes control to the controller.
+
+
+STEP 5: CREATE AUTH ROUTES
+
+File:
+
+src/routes/authRoutes.js
+
+CODE:
+
+const express = require("express");
+
+const router = express.Router();
+
+const authController = require("../controllers/authController");
+
+const validate = require("../middleware/validate");
+
+const { registerSchema } = require("../validators/authValidator");
+
+
+router.post(
+
+    "/register",
+
+    validate(registerSchema),
+
+    authController.register
+
+);
+
+
+module.exports = router;
+
+
+FINAL ENDPOINT:
+
+POST /api/v1/auth/register
+
+
+============================================================
+12. BUILD LOGIN API WITH JWT
+============================================================
+
+LOGIN WORKFLOW:
+
+User submits email and password.
+          |
+          v
+Backend receives request.
+          |
+          v
+Find user in database.
+          |
+          v
+Compare submitted password with stored hash.
+          |
+          v
+If valid, generate JWT.
+          |
+          v
+Return token to client.
+
+
+STEP 1: CREATE TOKEN UTILITY
+
+File:
+
+src/utils/generateToken.js
+
+CODE:
+
+const jwt = require("jsonwebtoken");
+
+module.exports = (user) => {
+
+    return jwt.sign(
+
+        {
+
+            id: user.id,
+
+            role: user.role
+
+        },
+
+        process.env.JWT_SECRET,
+
+        {
+
+            expiresIn: process.env.JWT_EXPIRES_IN || "1h"
+
+        }
+
+    );
+
+};
+
+
+EXPLANATION:
+
+jwt.sign():
+Creates a digitally signed JWT.
+
+Payload:
+Contains user ID and role.
+
+expiresIn:
+Defines token expiration.
+
+JWT payload is not encrypted by default.
+
+Do not include passwords or sensitive personal
+information in the token.
+
+
+STEP 2: ADD LOGIN SERVICE
+
+Inside:
+
+src/services/authService.js
+
+CODE:
+
+exports.login = async (email, password) => {
+
+    const [users] = await db.execute(
+
+        "SELECT * FROM users WHERE email = ?",
+
+        [email]
+
+    );
+
+    if (users.length === 0) {
+
+        const error = new Error("Invalid credentials");
+
+        error.statusCode = 401;
+
+        throw error;
+
+    }
+
+    const user = users[0];
+
+    const isMatch = await bcrypt.compare(
+
+        password,
+
+        user.password
+
+    );
+
+    if (!isMatch) {
+
+        const error = new Error("Invalid credentials");
+
+        error.statusCode = 401;
+
+        throw error;
+
+    }
+
+    const generateToken = require("../utils/generateToken");
+
+    const token = generateToken(user);
+
+    return {
+
+        token,
+
+        user: {
+
+            id: user.id,
+
+            name: user.name,
+
+            email: user.email,
+
+            role: user.role
+
+        }
+
+    };
+
+};
+
+
+STEP 3: ADD LOGIN CONTROLLER
+
+Inside:
+
+src/controllers/authController.js
+
+CODE:
+
+exports.login = async (req, res, next) => {
+
+    try {
+
+        const { email, password } = req.body;
+
+        const result = await authService.login(
+
+            email,
+
+            password
+
+        );
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "Login successful",
+
+            data: result
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+STEP 4: ADD LOGIN ROUTE
+
+Inside:
+
+src/routes/authRoutes.js
+
+CODE:
+
+router.post("/login", authController.login);
+
+
+FINAL ENDPOINT:
+
+POST /api/v1/auth/login
+
+
+============================================================
+13. BUILD AUTHENTICATION MIDDLEWARE
+============================================================
+
+Now we need to protect private API endpoints.
+
+File:
+
+src/middleware/authMiddleware.js
+
+CODE:
+
+const jwt = require("jsonwebtoken");
+
+module.exports = (req, res, next) => {
+
+    try {
+
+        const authHeader = req.headers.authorization;
+
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+
+            return res.status(401).json({
+
+                message: "Authentication required"
+
+            });
+
+        }
+
+        const token = authHeader.split(" ")[1];
+
+        const decoded = jwt.verify(
+
+            token,
+
+            process.env.JWT_SECRET
+
+        );
+
+        req.user = decoded;
+
+        next();
+
+    } catch (error) {
+
+        return res.status(401).json({
+
+            message: "Invalid or expired token"
+
+        });
+
+    }
+
+};
+
+
+EXPLANATION:
+
+Authorization header:
+
+Bearer YOUR_TOKEN
+
+jwt.verify():
+Verifies the token signature and expiration.
+
+req.user:
+Stores authenticated user information for later
+middleware and controllers.
+
+next():
+Allows the request to continue.
+
+IMPORTANT:
+
+A valid token does not automatically authorize
+every operation. Controllers must still check
+resource ownership and permissions.
+
+
+============================================================
+14. BUILD GET PROFILE API
+============================================================
+
+File:
+
+src/controllers/userController.js
+
+CODE:
+
+const db = require("../config/database");
+
+exports.getProfile = async (req, res, next) => {
+
+    try {
+
+        const [users] = await db.execute(
+
+            `SELECT id, name, email, role, created_at
+             FROM users
+             WHERE id = ?`,
+
+            [req.user.id]
+
+        );
+
+        if (users.length === 0) {
+
+            return res.status(404).json({
+
+                message: "User not found"
+
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            data: users[0]
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+req.user.id:
+Gets the authenticated user's ID from JWT middleware.
+
+The API does not accept an arbitrary user ID
+from the frontend.
+
+This prevents a normal user from simply changing
+the requested ID to view another user's profile.
+
+
+============================================================
+15. BUILD UPDATE PROFILE API
+============================================================
+
+File:
+
+src/controllers/userController.js
+
+CODE:
+
+exports.updateProfile = async (req, res, next) => {
+
+    try {
+
+        const { name } = req.body;
+
+        if (!name || name.trim().length < 2) {
+
+            return res.status(400).json({
+
+                message: "Valid name is required"
+
+            });
+
+        }
+
+        const [result] = await db.execute(
+
+            "UPDATE users SET name = ? WHERE id = ?",
+
+            [name.trim(), req.user.id]
+
+        );
+
+        if (result.affectedRows === 0) {
+
+            return res.status(404).json({
+
+                message: "User not found"
+
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            message: "Profile updated successfully"
+
+        });
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+};
+
+
+EXPLANATION:
+
+Only the authenticated user's own profile is updated.
+
+The user cannot change their role through this endpoint.
+
+This is an example of restricting writable fields.
+
+
+============================================================
+16. CREATE USER ROUTES
+============================================================
+
+File:
+
+src/routes/userRoutes.js
+
+CODE:
+
+const express = require("express");
+
+const router = express.Router();
+
+const userController = require("../controllers/userController");
+
+const authMiddleware = require("../middleware/authMiddleware");
+
+
+router.get(
+
+    "/me",
+
+    authMiddleware,
+
+    userController.getProfile
+
+);
+
+
+router.patch(
+
+    "/me",
+
+    authMiddleware,
+
+    userController.updateProfile
+
+);
+
+
+module.exports = router;
+
+
+ENDPOINTS:
+
+GET /api/v1/users/me
+
+PATCH /api/v1/users/me
+
+Both endpoints require a valid JWT.
+
+
+============================================================
+17. GLOBAL ERROR HANDLING
+============================================================
+
+A professional backend should handle errors consistently.
+
+File:
+
+src/middleware/errorMiddleware.js
+
+CODE:
+
+module.exports = (err, req, res, next) => {
+
+    console.error(err);
+
+    const statusCode = err.statusCode || 500;
+
+    res.status(statusCode).json({
+
+        success: false,
+
+        message: statusCode === 500
+            ? "Internal server error"
+            : err.message
+
+    });
+
+};
+
+
+EXPLANATION:
+
+Centralized error handler:
+
+- Receives errors from next(error).
+- Logs unexpected errors.
+- Determines the HTTP status.
+- Sends consistent JSON responses.
+
+Example:
+
+{
+    "success": false,
+    "message": "Email already exists"
+}
+
+Production note:
+
+Use a proper logging system in production.
+Do not expose stack traces, database credentials
+or internal implementation details.
+
+
+============================================================
+18. TEST THE API USING POSTMAN
+============================================================
+
+BASE URL:
+
+http://localhost:3000/api/v1
+
+
+TEST 1: REGISTER
+
+POST /auth/register
+
+BODY:
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com",
+    "password": "StrongPassword123"
+}
+
+EXPECTED:
+
+201 Created
+
+
+TEST 2: LOGIN
+
+POST /auth/login
+
+BODY:
+
+{
+    "email": "hasib@example.com",
+    "password": "StrongPassword123"
+}
+
+EXPECTED:
+
+200 OK
+
+Response contains:
+
+- JWT token
+- User information
+
+
+TEST 3: GET PROFILE
+
+GET /users/me
+
+HEADER:
+
+Authorization: Bearer YOUR_JWT_TOKEN
+
+EXPECTED:
+
+200 OK
+
+
+TEST 4: UPDATE PROFILE
+
+PATCH /users/me
+
+HEADER:
+
+Authorization: Bearer YOUR_JWT_TOKEN
+
+BODY:
+
+{
+    "name": "Hasib Ahmed"
+}
+
+EXPECTED:
+
+200 OK
+
+
+TEST 5: INVALID TOKEN
+
+GET /users/me
+
+HEADER:
+
+Authorization: Bearer INVALID_TOKEN
+
+EXPECTED:
+
+401 Unauthorized
+
+
+============================================================
+19. CONNECT THE BACKEND WITH REACT
+============================================================
+
+Install Axios in React:
+
+npm install axios
+
+CREATE API CLIENT:
+
+File:
+
+src/api/api.js
+
+CODE:
+
+import axios from "axios";
+
+const api = axios.create({
+
+    baseURL: "http://localhost:3000/api/v1",
+
+    headers: {
+
+        "Content-Type": "application/json"
+
+    }
+
+});
+
+export default api;
+
+
+EXPLANATION:
+
+axios.create():
+Creates a reusable Axios instance.
+
+baseURL:
+Defines the backend address.
+
+Now we do not need to write the full URL repeatedly.
+
+
+REGISTER:
+
+import api from "./api";
+
+async function registerUser(userData) {
+
+    const response = await api.post(
+
+        "/auth/register",
+
+        userData
+
+    );
+
+    return response.data;
+
+}
+
+
+LOGIN:
+
+async function loginUser(credentials) {
+
+    const response = await api.post(
+
+        "/auth/login",
+
+        credentials
+
+    );
+
+    return response.data;
+
+}
+
+
+GET PROFILE:
+
+async function getProfile(token) {
+
+    const response = await api.get(
+
+        "/users/me",
+
+        {
+
+            headers: {
+
+                Authorization: `Bearer ${token}`
+
+            }
+
+        }
+
+    );
+
+    return response.data;
+
+}
+
+
+EXPLANATION:
+
+React sends HTTP requests to Express.
+
+Express processes the request.
+
+MySQL stores or retrieves information.
+
+Express returns JSON.
+
+React receives the JSON and updates the UI.
+
+This is full-stack API integration.
+
+
+============================================================
+20. PRODUCTION SECURITY CHECKLIST
+============================================================
+
+Before deploying the API, check the following:
+
+AUTHENTICATION:
+
+[ ] Passwords are hashed.
+[ ] JWT signatures are verified.
+[ ] Token expiration is configured.
+[ ] Secrets are stored in environment variables.
+
+AUTHORIZATION:
+
+[ ] Users cannot access other users' private records.
+[ ] Admin operations require admin permissions.
+[ ] Users cannot change their own role.
+
+DATABASE:
+
+[ ] Parameterized SQL queries are used.
+[ ] Database credentials are protected.
+[ ] UNIQUE constraints are implemented.
+[ ] Database backups are configured.
+
+API SECURITY:
+
+[ ] HTTPS is enabled.
+[ ] CORS is restricted.
+[ ] Rate limiting is configured.
+[ ] Request body size is limited.
+[ ] Input validation is implemented.
+[ ] Security headers are enabled.
+
+ERROR HANDLING:
+
+[ ] Consistent error responses.
+[ ] No sensitive stack traces exposed.
+[ ] Unexpected errors are logged.
+
+TESTING:
+
+[ ] All endpoints tested.
+[ ] Invalid input tested.
+[ ] Authentication tested.
+[ ] Authorization tested.
+[ ] Database failure tested.
+
+
+============================================================
+21. API DOCUMENTATION
+============================================================
+
+API documentation explains how other developers
+can use your endpoints.
+
+A common professional tool:
+
+Swagger / OpenAPI.
+
+It documents:
+
+- Endpoint URLs
+- HTTP methods
+- Request body
+- Parameters
+- Response structure
+- Authentication requirements
+- Status codes
+
+Example documentation:
+
+ENDPOINT:
+
+POST /api/v1/auth/register
+
+DESCRIPTION:
+
+Creates a new user account.
+
+REQUEST:
+
+{
+    "name": "Hasib",
+    "email": "hasib@example.com",
+    "password": "StrongPassword123"
+}
+
+SUCCESS RESPONSE:
+
+201 Created
+
+{
+    "success": true,
+    "message": "Registration successful"
+}
+
+ERROR RESPONSE:
+
+409 Conflict
+
+{
+    "success": false,
+    "message": "Email already exists"
+}
+
+Documentation makes API integration easier
+for frontend and mobile developers.
+
+
+============================================================
+22. API TESTING
+============================================================
+
+IMPORTANT TESTING TYPES:
+
+1. MANUAL TESTING
+
+Using Postman.
+
+2. UNIT TESTING
+
+Tests individual functions.
+
+3. INTEGRATION TESTING
+
+Tests interactions between different components.
+
+Example:
+
+Controller + Service + Database.
+
+4. END-TO-END TESTING
+
+Tests complete application workflows.
+
+Example:
+
+Registration -> Login -> Profile Access.
+
+COMMON TESTING TOOLS:
+
+- Postman
+- Jest
+- Supertest
+
+
+============================================================
+23. PRODUCTION DEPLOYMENT
+============================================================
+
+After development and testing, deploy the backend.
+
+Typical deployment architecture:
+
+React Frontend
+      |
+      | HTTPS
+      v
+Domain / Reverse Proxy
+      |
+      v
+Node.js Express Server
+      |
+      v
+MySQL Database
+
+COMMON HOSTING OPTIONS:
+
+Backend:
+- AWS
+- DigitalOcean
+- Render
+- Railway
+
+Database:
+- Managed MySQL
+- Cloud-hosted MySQL
+- Self-managed MySQL server
+
+PRODUCTION REQUIREMENTS:
+
+1. Configure production environment variables.
+2. Enable HTTPS.
+3. Configure database access securely.
+4. Use a process manager or hosting platform.
+5. Configure logging and monitoring.
+6. Configure backups.
+7. Test production API endpoints.
+8. Configure frontend domain in CORS.
+
+IMPORTANT:
+
+Do not expose MySQL directly to the public internet
+without appropriate network restrictions and security.
+
+
+============================================================
+24. COMPLETE REQUEST-RESPONSE MECHANISM
+============================================================
+
+Let's understand the entire registration process.
+
+USER CLICKS REGISTER
+          |
+          v
+REACT FRONTEND
+          |
+          v
+AXIOS POST REQUEST
+          |
+          v
+EXPRESS SERVER
+          |
+          v
+API ROUTER
+          |
+          v
+VALIDATION MIDDLEWARE
+          |
+          v
+AUTH CONTROLLER
+          |
+          v
+AUTH SERVICE
+          |
+          v
+BCRYPT PASSWORD HASHING
+          |
+          v
+MYSQL DATABASE QUERY
+          |
+          v
+DATABASE INSERTS USER
+          |
+          v
+SERVICE RETURNS RESULT
+          |
+          v
+CONTROLLER SENDS JSON
+          |
+          v
+HTTP 201 CREATED
+          |
+          v
+REACT RECEIVES RESPONSE
+          |
+          v
+REGISTRATION SUCCESS MESSAGE
+
+
+============================================================
+25. INTERVIEW QUESTIONS
+============================================================
+
+Q1. How do you build a REST API?
+
+Answer:
+First, I identify the requirements and design endpoints.
+Then I configure the server and database, implement
+routes and controllers, add validation and business
+logic, connect the database, handle errors and test
+the endpoints.
+
+Q2. Why do you separate routes and controllers?
+
+Answer:
+Routes define API endpoints, while controllers handle
+the request and response logic. This improves
+organization and maintainability.
+
+Q3. What is a service layer?
+
+Answer:
+A service layer contains reusable business logic and
+database operations, keeping controllers cleaner.
+
+Q4. How do you connect Node.js with MySQL?
+
+Answer:
+I use the mysql2 package, configure a connection pool
+and execute SQL queries using async/await.
+
+Q5. How do you prevent SQL injection?
+
+Answer:
+I use parameterized queries or prepared statements
+instead of directly concatenating user input into SQL.
+
+Q6. How do you secure passwords?
+
+Answer:
+I hash passwords using bcrypt or Argon2 before
+storing them in the database.
+
+Q7. How do you implement authentication?
+
+Answer:
+I verify user credentials, generate a signed JWT
+and validate that token through authentication
+middleware on protected endpoints.
+
+Q8. How do you implement authorization?
+
+Answer:
+I check user roles and resource ownership before
+allowing access to protected operations.
+
+Q9. What is API versioning?
+
+Answer:
+It allows multiple API versions to coexist while
+maintaining compatibility with existing clients.
+
+Q10. How do you handle API errors?
+
+Answer:
+I use try/catch and centralized error-handling
+middleware to return consistent HTTP responses.
+
+Q11. What is the difference between a controller
+and a service?
+
+Answer:
+The controller handles HTTP requests and responses.
+The service handles application business logic.
+
+Q12. How do you test REST APIs?
+
+Answer:
+I use Postman for manual testing and tools such as
+Jest and Supertest for automated testing.
+
+Q13. What is middleware?
+
+Answer:
+Middleware processes requests before they reach
+the final route handler. It can perform authentication,
+validation, logging and other operations.
+
+Q14. How do you integrate a REST API with React?
+
+Answer:
+I use Fetch or Axios to send HTTP requests from React
+to the backend and process the JSON responses.
+
+Q15. What makes an API production-ready?
+
+Answer:
+Security, validation, authentication, authorization,
+error handling, logging, testing, documentation,
+performance and deployment configuration.
+
+
+============================================================
+26. FINAL REVISION
+============================================================
+
+API DESIGN:
+Define endpoints before coding.
+
+ROUTES:
+Define HTTP methods and URL paths.
+
+CONTROLLERS:
+Handle incoming requests and outgoing responses.
+
+SERVICES:
+Contain business logic.
+
+DATABASE:
+Stores application data.
+
+MIDDLEWARE:
+Processes requests.
+
+VALIDATION:
+Checks incoming data.
+
+AUTHENTICATION:
+Verifies identity.
+
+AUTHORIZATION:
+Checks permissions.
+
+JWT:
+Signed token format.
+
+BCRYPT:
+Password hashing.
+
+MYSQL2:
+Database connection and query execution.
+
+DOTENV:
+Environment configuration.
+
+HELMET:
+Security headers.
+
+CORS:
+Browser cross-origin access control.
+
+RATE LIMITING:
+Restricts excessive requests.
+
+POSTMAN:
+Manual API testing.
+
+SWAGGER:
+API documentation.
+
+JEST:
+JavaScript testing framework.
+
+SUPERTEST:
+HTTP endpoint testing.
+
+GIT:
+Version control.
+
+DEPLOYMENT:
+Makes the backend available to users.
+
+============================================================
+                 END OF DOCUMENT
+============================================================

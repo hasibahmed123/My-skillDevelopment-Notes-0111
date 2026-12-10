@@ -1,0 +1,89 @@
+# config.json - Application Configuration
+
+## Theory & Purpose
+This file contains static application configuration settings that are used as defaults or fallbacks when environment variables are not set. It provides a centralized configuration object that can be easily imported and used across the application. Following the separation of concerns principle, this file keeps configuration separate from code logic.
+
+## What This File Does
+1. **Port configuration**: `port: 3000` - Default server port if `PORT` env var not set
+2. **JWT settings**: 
+   - `jwt_secret` - Secret key for JWT token signing (fallback if `JWT_SECRET` env var missing)
+   - `jwt_expires_in` - Token expiration time (`1d` = 1 day)
+   - `refresh_secret` - Secret key for refresh tokens
+   - `refresh_expires_in` - Refresh token expiration (`30d` = 30 days)
+3. **Database configuration**: 
+   - `host` - MySQL host (`localhost`)
+   - `port` - MySQL port (`3306`)
+   - `user` - Database username (`root`)
+   - `password` - Database password (fallback, should use env var in production)
+   - `name` - Database name (`corporate_api`)
+4. **CORS configuration**: 
+   - `cors_origin` - Allowed CORS origin (`http://localhost:3000`)
+
+## Why This Structure
+- **Defaults**: Provides sensible defaults when environment variables are missing
+- **Centralized**: Single source of truth for configuration values
+- **Fallback mechanism**: Environment variables take precedence, config.json as backup
+- **Easy modification**: Change values without touching code or .env
+- **Development-friendly**: Works out-of-box without extensive env setup
+
+## Key Configuration Values
+| Setting | Purpose | Default |
+|---------|---------|---------|
+| `port` | Server port | `3000` |
+| `jwt_secret` | JWT signing secret | Falls back to env var |
+| `jwt_expires_in` | Access token TTL | `1d` |
+| `refresh_secret` | Refresh token signing secret | Falls back to env var |
+| `refresh_expires_in` | Refresh token TTL | `30d` |
+| `database.host` | MySQL host | `localhost` |
+| `database.port` | MySQL port | `3306` |
+| `database.user` | DB username | `root` |
+| `database.password` | DB password | Falls back to env var |
+| `database.name` | Database name | `corporate_api` |
+| `cors_origin` | CORS allowed origin | `http://localhost:3000` |
+
+## How It Connects to Other Files
+- **`src/config/database.js`**: `require('./config.json')` imports this file to get default database config values, which are then overridden by `.env` variables
+- **`server.js`**: Can import config for server settings
+- **All environment variables** take precedence over these defaults
+
+## Example Usage in Code
+```javascript
+const config = require('./src/config/config');
+
+// Access defaults
+const port = config.port;  // 3000
+const jwtSecret = config.jwt_secret;  // Falls back to env var
+
+// In database.js
+const pool = mysql.createPool({
+  host: config.database.host,  // 'localhost'
+  user: config.database.user,  // 'root'
+  password: config.database.password || process.env.DB_PASSWORD,  // Fallback logic
+  database: config.database.name,  // 'corporate_api'
+});
+```
+
+## Best Practice
+- Use environment variables for sensitive data and production settings
+- Use config.json for default values and development
+- Always prioritize env vars over config.json in production
+- Never commit real secrets to config.json
+{
+  "port": 3000,
+  "jwt_secret": "your-jwt-secret-key-change-in-production",
+  "jwt_expires_in": "1d",
+  "refresh_secret": "your-refresh-secret-key-change-in-production",
+  "refresh_expires_in": "30d",
+  "database": {
+    "host": "localhost",
+    "port": 3306,
+    "user": "root",
+    "password": "your-mysql-password",
+    "name": "corporate_api"
+  },
+  "cors_origin": "http://localhost:3000",
+  "rate_limit": {
+    "window_ms": 900000,
+    "max": 100
+  }
+}

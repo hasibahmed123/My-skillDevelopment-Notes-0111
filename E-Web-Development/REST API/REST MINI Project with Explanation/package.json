@@ -1,0 +1,95 @@
+# package.json - Project Dependencies and Scripts
+
+## Theory & Purpose
+This file defines the project's dependencies, scripts, and metadata. npm uses it to install required packages and define how to run the application. It's the configuration file that determines what the project needs to function.
+
+## What This File Does
+1. **Package metadata**: Name (`corporate-rest-api`), version (`1.0.0`), description, main entry point (`server.js`), author, and license (`MIT`)
+2. **Engines specification**: Requires Node.js version `>=14.0.0`
+3. **Keywords**: Searchable tags (`rest-api`, `nodejs`, `express`, `mysql`, `jwt`, `authentication`, `authorization`)
+4. **Dependencies** (production): 
+   - `bcrypt@^5.1.1` - Password hashing library with sal rounds
+   - `cors@^2.8.5` - Cross-origin resource sharing middleware
+   - `dotenv@^16.3.1` - Environment variable configuration
+   - `express@^4.18.2` - Web application framework
+   - `express-rate-limit@^7.1.5` - HTTP request rate limiting
+   - `helmet@^7.0.0` - Security HTTP headers middleware
+   - `jsonwebtoken@^9.0.2` - JWT (JSON Web Token) creation and verification
+   - `mysql2@^3.9.0` - MySQL driver with promise support and connection pooling
+   - `xss-clean@^0.1.4` - XSS (cross-site scripting) sanitization
+   - `zod@^3.22.4` - Schema declaration and validation library
+5. **Dev dependencies**:
+   - `nodemon@^3.1.14` - Development server with auto-reload on file changes
+6. **Scripts**:
+   - `start`: `node server.js` - Production start command
+   - `dev`: `nodemon server.js` - Development mode with auto-reload
+   - `engines`: Specifies minimum Node.js version requirement
+
+## Why This Structure
+- **Dependencies**: Only production packages needed for the runtime server
+- **Dev dependencies**: `nodemon` only needed for development, not production
+- **Scripts**: Provides convenient commands for developers
+- **Engines**: Ensures compatibility with appropriate Node.js version
+- **Keywords**: Helps with discoverability and documentation
+
+## Key Packages and Their Roles
+- `bcrypt`: Hashes passwords with 12 salt rounds; never stores plain text passwords
+- `jsonwebtoken`: Creates signed JWT access tokens (1 day) and refresh tokens (30 days)
+- `mysql2`: MySQL database connection pool with `createPool()` for connection management
+- `zod`: Schema-based validation using `.safeParse()` method, returns structured errors
+- `helmet`: Sets 12+ HTTP security headers to protect against common web vulnerabilities
+- `express-rate-limit`: Limits requests per IP to prevent abuse and DoS attacks
+- `xss-clean`: Removes HTML/JS from request bodies to prevent XSS attacks
+- `cors`: Controls which origins can access the API and which methods are allowed
+
+## How It Connects to Other Files
+- **`.env`**: Reads environment variables like `PORT`, `JWT_SECRET`, `DB_PASSWORD`
+- **`server.js`**: Uses `npm start` or `npm run dev` from the scripts
+- **`nodemon`**: Watching `server.js` for changes during development
+- **All other JS files**: Project depends on these packages being installed
+
+## Example npm Commands
+```
+npm install          # Install all dependencies
+npm run dev          # Start development server with auto-reload
+npm start            # Start production server
+```
+{
+  "name": "corporate-rest-api",
+  "version": "1.0.0",
+  "description": "A scalable and secure REST API backend template using Node.js, Express.js, and MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "keywords": [
+    "rest-api",
+    "nodejs",
+    "express",
+    "mysql",
+    "jwt",
+    "authentication",
+    "authorization"
+  ],
+  "author": "Backend Template",
+  "license": "MIT",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.9.0",
+    "xss-clean": "^0.1.4",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
