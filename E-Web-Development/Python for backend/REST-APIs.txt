@@ -1,0 +1,398 @@
+REST-APIs.txt
+=============
+
+THEORY:
+HTTP METHODS AND STATUS CODES:
+==============================
+
+REST uses standard HTTP methods to perform CRUD operations:
+
+EXAMPLE: FLASK REST API WITH CRUD OPERATIONS:
+=============================================
+
+from flask import Flask, request, jsonify
+from flask_sqlalchemy import SQLAlchemy
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+API VERSIONING STRATEGIES:
+==========================
+
+1. URL Versioning (Most Common):
+   - /api/v1/products
+   - /api/v2/products
+   - Easy to understand and implement
+AUTHENTICATION AND AUTHORIZATION IN REST APIs:
+============================================
+
+TOKEN-BASED AUTHENTICATION (JWT):
+---------------------------------
+JSON Web Tokens (JWT) are commonly used for stateless authentication:
+
+1. Client logs in with credentials
+2. Server validates and returns JWT token
+3. Client includes token in Authorization header for subsequent requests
+4. Server validates token on protected routes
+
+Flask-JWT-Example:
+```python
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
+
+app = Flask(__name__)
+app.config['JWT_SECRET_KEY'] = 'super-secret-key'
+jwt = JWTManager(app)
+
+# Login endpoint
+@app.route('/login', methods=['POST'])
+def login():
+    username = request.json.get('username', None)
+    password = request.json.get('password', None)
+    
+    # Verify credentials
+    if username == 'admin' and password == 'password':
+        access_token = create_access_token(identity=username)
+        return {'access_token': access_token}, 200
+    return {'message': 'Invalid credentials'}, 401
+
+# Protected endpoint
+@app.route('/protected', methods=['GET'])
+@jwt_required()
+def protected():
+    current_user = get_jwt_identity()
+    return {' logged in as': current_user}, 200
+```
+
+OAUTH2 WITH PASSWORD FLOW (FastAPI):
+```python
+from fastapi import FastAPI, Depends, OAuth2PasswordRequestForm, HTTPException, status
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+@app.post("/token/", response_model=Token)
+async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
+    # Authenticate user against database
+    # user = authenticate_user(form_data.username, form_data.password)
+    # if not user:
+    #     raise HTTPException(
+    #         status_code=status.HTTP_401_UNAUTHORIZED,
+    #         detail="Incorrect username or password",
+    #         headers={"WWW-Authenticate": "Bearer"},
+    #     )
+    # access_token = create_access_token(subject=user.username)
+    return {"access_token": "fake-token", "token_type": "bearer"}
+
+# Protected endpoint
+@app.get("/users/me/")
+async def read_current_user(token: str = Depends(oauth2_scheme)):
+    # Validate token and get current user
+    return {"username": "example_user"}
+```
+
+API KEY AUTHENTICATION:
+----------------------
+Simple approach using API keys sent via header or query parameter:
+
+```python
+# Flask example
+API_KEYS = {"admin-key-123", "user-key-456"}
+
+@app.before_request
+def check_api_key():
+    if request.endpoint and 'static' in request.endpoint:
+        return  # Skip static files
+    
+    api_key = request.headers.get('X-API-Key')
+    if not api_key or api_key not in API_KEYS:
+        return jsonify({"error": "Invalid or missing API key"}), 401
+
+# Usage
+# curl -H "X-API-Key: admin-key-123" http://localhost:5000/products
+```
+
+SESSION-BASED AUTHENTICATION:
+----------------------------
+Traditional approach using server-side sessions:
+
+```python
+# Flask session-based
+from flask_login import LoginManager, login_user, login_required, current_user
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+@app.route('/login', methods=['POST'])
+def login():
+    username = request.json.get('username')
+    user = User.query.filter_by(username=username).first()
+    if user and user.check_password(request.json.get('password')):
+        login_user(user)
+        return jsonify({"message": "Logged in"}), 200
+    return jsonify({"error": "Invalid credentials"}), 401
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    return f"Welcome, {current_user.username}!"
+```
+
+2. Header Versioning:
+   - Accept: application/vnd.myapi.v1+json
+   - More clean URL structure
+
+3. Query Parameter:
+   - /api?version=v1
+   - Less formal but flexible
+
+4. Content Negotiation:
+   - Based on Accept headers
+   - Standard HTTP approach
+
+Pagination Best Practices:
+----------------------
+- Use limit/offset or page/per_page parameters
+- Include total count in response
+- Provide navigation links (next, prev)
+- Set reasonable default page sizes
+
+Example Paginated Response:
+{
+  "data": [...],
+  "total": 150,
+  "page": 1,
+  "page_size": 10,
+  "total_pages": 15,
+  "links": {
+    "first": "/api/products?page=1",
+    "last": "/api/products?page=15",
+    "next": "/api/products?page=2",
+    "prev": null
+  }
+}
+
+REQUEST VALIDATION:
+===============
+Using Pydantic models (FastAPI) or Marshmallow (Flask) for input validation:
+
+FastAPI Example:
+```python
+from pydantic import BaseModel, Field
+from typing import Optional
+
+class ProductCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    price: float = Field(..., gt=0)  # Must be greater than 0
+    quantity: Optional[int] = Field(default=0, ge=0)  # Greater than or equal to 0
+    category: Optional[str] = None
+
+@app.post("/products/")
+def create_product(product: ProductCreate):
+    # FastAPI automatically validates and parses the request body
+    return {"message": "Product created", "product": product.dict()}
+```
+
+Flask Example with Marshmallow:
+```python
+from marshmallow import Schema, fields, validates, ValidationError
+
+class ProductSchema(Schema):
+    id = fields.Int(dump_only=True)
+    name = fields.Str(required=True, validate=lambda x: len(x) > 0)
+    price = fields.Float(required=True, validate=lambda x: x > 0)
+    quantity = fields.Int(default=0, validate=lambda x: x >= 0)
+
+product_schema = ProductSchema()
+
+@app.route('/products', methods=['POST'])
+def create_product():
+    try:
+        data = product_schema.load(request.json)
+    except ValidationError as err:
+        return jsonify(err.messages), 400
+    # Create product logic
+    return product_schema.jsonify(data), 201
+```
+db = SQLAlchemy(app)
+
+# Database Model
+class Product(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    price = db.Column(db.Float, nullable=False)
+    quantity = db.Column(db.Integer, default=0)
+    
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "price": self.price,
+            "quantity": self.quantity
+        }
+
+# GET all products - pagination support
+@app.route('/products', methods=['GET'])
+def get_products():
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    
+    products = Product.query.paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+    
+    return {
+        "products": [p.to_dict() for p in products.items],
+        "total": products.total,
+        "page": products.page,
+        "pages": products.pages,
+        "has_next": products.has_next,
+        "has_prev": products.has_prev
+    }
+
+# GET single product
+@app.route('/products/<int:product_id>', methods=['GET'])
+def get_product(product_id):
+    product = Product.query.get_or_404(product_id)
+    return jsonify(product.to_dict())
+
+# CREATE product
+@app.route('/products', methods=['POST'])
+def create_product():
+    data = request.get_json()
+    if not data or not 'name' in data or not 'price' in data:
+        return jsonify({"error": "Missing required fields (name, price)"}), 400
+    
+    new_product = Product(
+        name=data['name'],
+        price=data['price'],
+        quantity=data.get('quantity', 0)
+    )
+    db.session.add(new_product)
+    db.session.commit()
+    return jsonify(new_product.to_dict()), 201
+
+# UPDATE product (full update with PUT)
+@app.route('/products/<int:product_id>', methods=['PUT'])
+def update_product(product_id):
+    product = Product.query.get_or_404(product_id)
+    data = request.get_json()
+    
+    product.name = data.get('name', product.name)
+    product.price = data.get('price', product.price)
+    product.quantity = data.get('quantity', product.quantity)
+    
+    db.session.commit()
+    return jsonify(product.to_dict())
+
+# DELETE product
+@app.route('/products/<int:product_id>', methods=['DELETE'])
+def delete_product(product_id):
+    product = Product.query.get_or_404(product_id)
+    db.session.delete(product)
+    db.session.commit()
+    return '', 204
+
+if __name__ == '__main__':
+    app.run(debug=True)
+```
+
+ERROR HANDLING:
+```python
+# Custom error handlers
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({"error": "Not found", "message": "The requested URL was not found on the server"}), 404
+
+@app.errorhandler(400)
+def bad_request(error):
+    return jsonify({"error": "Bad request", "message": "Invalid request data"}), 400
+
+@app.errorhandler(405)
+def method_not_allowed(error):
+    return jsonify({"error": "Method not allowed", "message": "The method is not allowed for the requested URL"}), 405
+```
+GET /products - Retrieve all products (safe, idempotent)
+GET /products/1 - Retrieve specific product by ID (safe, idempotent)
+POST /products - Create a new product (not idempotent)
+PUT /products/1 - Update entire product with ID (idempotent)
+PATCH /products/1 - Partially update product with ID
+DELETE /products/1 - Delete product with ID
+
+HTTP Status Codes indicate the result of API requests:
+
+2xx Success:
+- 200 OK: Standard successful response
+- 201 Created: Successful resource creation (POST)
+- 202 Accepted: Request accepted for processing
+- 204 No Content: Successful operation with no response body
+
+4xx Client Errors:
+- 400 Bad Request: Invalid request format or data
+- 401 Unauthorized: Missing or invalid authentication
+- 403 Forbidden: Authentication valid, but authorization denied
+- 404 Not Found: Requested resource doesn't exist
+- 405 Method Not Allowed: HTTP method not supported for endpoint
+- 409 Conflict: Request conflicts with current resource state
+
+5xx Server Errors:
+- 500 Internal Server Error: Unexpected server condition
+- 502 Bad Gateway: Invalid response from upstream server
+- 503 Service Unavailable: Server temporarily unavailable
+
+UNIFORM INTERFACE PRINCIPLES:
+1. Use resource-based URLs (nouns, not verbs):
+   - /users (not /getUsers or /createUser)
+   - /products (not /getProducts)
+
+2. Use plural nouns for collections:
+   - /products/{id} for specific resource
+   - /products for collection
+
+3. HTTP methods define the action:
+   - GET: Read/retrieve
+   - POST: Create
+   - PUT/PATCH: Update
+   - DELETE: Remove
+
+4. Consistent error response format:
+{
+  "error": "Not Found",
+  "message": "Specific error message",
+  "status_code": 404
+}
+REST (Representational State Transfer) is an architectural style for designing networked applications. A RESTful API follows constraints and conventions that make services scalable, reliable, and easy to use over the internet.
+
+KEY CONSTRAINTS:
+- Client-Server architecture
+- Stateless communication  
+- Cacheable responses
+- Uniform interface
+- Layered system
+- Code on demand (optional)
+
+HTTP METHODS (CRUD Mapping):
+- GET: Retrieve data (safe, idempotent)
+- POST: Create new resource
+- PUT: Update entire resource (idempotent)
+- PATCH: Update resource partially
+- DELETE: Remove resource
+
+COMMON STATUS CODES:
+- 200 OK: Successful retrieval
+- 201 Created: Resource created successfully
+- 204 No Content: Successful deletion/updates
+- 400 Bad Request: Client error
+- 401 Unauthorized: Authentication required
+- 403 Forbidden: Authorization denied
+- 404 Not Found: Resource not found
+- 405 Method Not Allowed: Wrong HTTP method
+- 500 Internal Server Error: Server error
+
+BASIC FLASK REST EXAMPLE:

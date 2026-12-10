@@ -1,0 +1,502 @@
+SQLAlchemy & Alembic Guide
+SQLALCHEMY CORE CONCEPTS:
+==========================
+
+1. ENGINE - The heart of SQLAlchemy
+   - Creates a connection to the database
+   - Manages connection pooling
+SAMPLE SQLALCHEMY MODELS:
+==========================
+
+from sqlalchemy import (
+    create_engine, Column, Integer, String,
+    DateTime, ForeignKey, Boolean, Text
+)
+from sqlalchemy.orm import (
+# CREATING TABLES IN DATABASE
+# ==========================
+
+# Create all tables defined in models
+Base.metadata.create_all(bind=engine)
+
+# Or create specific tables
+# Post.__table__.create(engine, checkfirst=True)
+
+# RELATIONSHIP LOADING STRATEGIES
+# =============================
+
+# 1. Lazy loading (default) - loads when accessed
+# user.posts  # Triggers separate query when accessed
+
+# 2. Joined loading - single query with JOIN
+users = db.query(User).options(
+ALEMBIC DATABASE MIGRATIONS
+==========================
+
+WHY USE ALEMBIC?
+----------------
+1. Version control for database schema
+2. Track changes over time
+3. Safe migration up/down
+4. Team collaboration on schema
+5. Deploy schema changes reliably
+
+ENVIRONMENT CONFIGURATION
+========================
+
+# Edit alembic/env.py to configure:
+# - SQLAlchemy URL
+# - Target metadata (Base.metadata)
+# - Output format
+
+# Example env.py configuration:
+"""
+from alembic import context
+from sqlalchemy import engine_from_config, pool
+from datetime import datetime
+import os
+
+# Add your model's MetaData here for 'autogenerate' support
+# from myapp.models import Base  # Import your Base
+
+config = context.config
+
+# Set the database URL from environment variable
+database_url = os.getenv("DATABASE_URL", "sqlite:///./test.db")
+config.set_main_option("sqlalchemy.url", database_url)
+
+# Set target metadata for autogenerate
+# target_metadata = Base.metadata  # Uncomment if using declarative models
+
+# Other configuration...
+"""
+
+
+AUTO-GENERATE MIGRATIONS
+=======================
+
+# The --autogenerate flag compares current model state
+# with the previous migration and generates the diff
+
+alembic revision --autogenerate -m "Descriptive message"
+
+# Requires:
+# 1. Model definitions using SQLAlchemy declarative base
+# 2. Target_metadata set in env.py
+# 3. Database connection configured
+
+
+MIGRATION WORKFLOW
+==================
+
+1. Make changes to SQLAlchemy models
+2. Run: alembic revision --autogenerate -m "Change description"
+3. Review generated migration file
+4. Run: alembic upgrade head to apply
+5. Test the application
+6. Commit both code and migration files
+
+
+BEST PRACTICES
+===============
+
+1. ALWAYS use --autogenerate during development
+2. NEVER skip reviewing generated migrations
+3. Test migrations on staging before production
+4. Keep migration files under version control
+5. Write clear, descriptive migration messages
+6. Include both upgrade() and downgrade() functions
+7. Use consistent naming conventions
+8. Document breaking changes
+
+
+COMMON COMMANDS CHEAT SHEET
+============================
+
+# Initialize
+alembic init migrations
+
+# Create migration
+alembic revision --autogenerate -m "Add user email confirmation"
+
+# Apply
+alembic upgrade head
+alembic upgrade +1  # Apply next migration
+
+# Rollback
+alembic downgrade -1
+alembic downgrade -n  # Rollback n migrations
+
+# Status
+alembic history
+alembic current
+
+# Heads (branched migrations)
+alembic heads
+
+# Heads (show all heads)
+alembic heads -v
+
+
+INTEGRATION WITH FASTAPI/FLASK/DJANGO
+======================================
+
+FastAPI:
+--------
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+@app.get("/users/")
+def read_users(db: Session = Depends(get_db)):
+    users = db.query(User).all()
+    return users
+
+Flask:
+------
+from flask_sqlalchemy import SQLAlchemy
+db = SQLAlchemy(app)
+
+# Migrations via Flask-Migrate
+from flask_migrate import Migrate
+migrate = Migrate(app, db)
+
+Django:
+------
+Django has built-in migrations (makemigrations, migrate)
+SQLAlchemy can be used but less common
+
+
+TROUBLESHOOTING
+===============
+
+1. "No such table: users"
+   - Run: alembic upgrade head
+   - Check model definitions
+
+2. "Table already exists"
+   - Check for duplicate migration files
+   - Review down_revision chains
+
+3. Migration stuck at running
+   - Check database connectivity
+   - Verify alembic.ini configuration
+
+4. Autogenerate not detecting changes
+   - Ensure models use declarative Base
+   - Set target_metadata in env.py
+   - Restart application
+
+5. Downgrade fails
+   - Ensure downgrade() function is complete
+   - Check for data dependencies
+
+
+EXAMPLE: FULL WORKFLOW
+======================
+
+# 1. Define models in models.py
+from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy.orm import relationship
+from datetime import datetime
+from database import Base  # Your Base instance
+
+class Product(Base):
+    __tablename__ = "products"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    price = Column(Integer, nullable=False)
+    description = Column(String(500))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    category_id = Column(Integer, nullable=True)
+
+
+# 2. Create migration
+alembic revision --autogenerate -m "Create products table"
+
+# 3. Review generated file in versions/
+# 4. Apply: alembic upgrade head
+# 5. Code uses: db.query(Product).all()
+
+
+# 6. Make change: add stock column
+# 7. Create migration: alembic revision --autogenerate -m "Add stock column to products"
+# 8. Apply: alembic upgrade head
+# 9. Code updates: add stock parameter
+
+
+CONCLUSION
+==========
+
+SQLAlchemy provides a comprehensive ORM that abstracts SQL while maintaining
+full power and flexibility. Alembic adds version control to your database
+schema, making schema evolution safe and predictable.
+
+Key takeaways:
+- Use declarative base for model definitions
+- Manage sessions with context managers (try/finally or with)
+- Always use Alembic for schema changes
+- Keep migrations under version control
+- Test migrations before production deployment
+INSTALLATION
+------------
+pip install alembic
+
+INITIALIZATION
+--------------
+# Initialize Alembic in your project
+alembic init migrations
+
+# This creates:
+# ├── alembic/
+# │   ├── env.py        # Environment configuration
+# │   ├── script.py.mak  # Template for migrations
+# │   ├── arch.py.mak  # Alternative template
+# └── versions/       # Migration files directory
+
+
+CREATING MIGRATIONS
+------------------
+
+# Create new migration based on model changes
+alembic revision --autogenerate -m "Add posts table"
+
+# This creates a file in versions/ like:
+# versions/20240115_add_users.py
+
+# The generated file contains:
+"""
+from alembic import op
+import sqlalchemy as sa
+
+# revision identifiers, used by Alembic.
+revision = '20240115_add_users'
+down_revision = None  # or previous revision ID
+
+def upgrade():
+    # Create table
+    op.create_table(
+        'users',
+        sa.Column('id', sa.Integer(), nullable=False, primary_key=True),
+        sa.Column('email', sa.String(), nullable=False),
+        sa.Column('username', sa.String(), nullable=False),
+        sa.Column('created_at', sa.DateTime(), nullable=True),
+        sa.PrimaryKeyConstraint('id')
+    )
+
+def downgrade():
+    # Drop table
+    op.drop_table('users')
+"""
+
+
+APPLYING MIGRATIONS
+-------------------
+
+# Apply pending migrations to database
+alembic upgrade head
+
+# Apply specific migration
+alembic upgrade 20240115_add_users
+
+# Migrate to head (latest)
+alembic upgrade head
+
+# Rollback one migration
+alembic downgrade -1
+
+# Rollback to base
+alembic downgrade base
+
+# Show migration history
+alembic history
+
+# Show specific migration
+alembic heads
+    db.joinedload(User.posts)
+).all()  # All users and their posts in one query
+
+# 3. Subquery loading - separate query for each
+# 4. Selectin loading - IN clause for multiple rows
+
+
+# RAW SQL EXECUTION
+# ==========================
+
+# Execute raw SQL text
+from sqlalchemy import text
+
+result = db.execute(text("SELECT * FROM users LIMIT 10"))
+rows = result.fetchall()
+
+# Or with parameters
+result = db.execute(text("SELECT * FROM users WHERE id = :id"), {"id": 1})
+
+# SESSION OPERATIONS
+# ==========================
+
+# Create a new session
+db = SessionLocal()
+
+# 1. CREATE - Add new record
+new_user = User(
+    email="john@example.com",
+    username="johndoe",
+    hashed_password="hashed_password_here"
+)
+db.add(new_user)
+db.commit()  # Save to database
+db.refresh(new_user)  # Get generated ID and refresh object
+print(f"Created user with ID: {new_user.id}")
+
+# 2. READ - Query records
+# Get all users
+users = db.query(User).all()
+
+# Get user by ID
+user = db.query(User).filter(User.id == 1).first()
+
+# Filter users
+active_users = db.query(User).filter(User.is_active == True).all()
+
+# Search by username
+user_by_name = db.query(User).filter(User.username.contains("john")).all()
+
+# 3. UPDATE - Modify record
+user = db.query(User).filter(User.id == 1).first()
+user.username = "john_updated"
+db.commit()  # Save changes
+
+# 4. DELETE - Remove record
+user = db.query(User).filter(User.id == 1).first()
+db.delete(user)
+db.commit()  # Delete from database
+
+# ADVANCED QUERIES
+# ==========================
+
+# Join query with User and Post
+posts = db.query(User, Post).join(Post, User.id == Post.owner_id).all()
+
+# Group and aggregate
+from sqlalchemy.func import count, max, min
+post_counts = db.query(
+    User.id, User.username, count(Post.id).label("post_count")
+).outerjoin(Post, User.id == Post.owner_id\
+).group_by(User.id).all()
+
+# Eager loading (prevents N+1 problem)
+users_with_posts = db.query(User).options(
+    db.joinedload(User.posts)
+).all()
+    declarative_base, relationship, sessionmaker
+)
+from datetime import datetime
+
+# Create base class for models
+Base = declarative_base()
+
+# Engine creation
+engine = create_engine(
+    "postgresql://user:password@localhost:5432/mydatabase",
+    echo=True,  # Log SQL queries (debugging)
+    pool_size=10,  # Connection pool size
+    max_overflow=20  # Extra connections allowed
+)
+
+# Session factory
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+# --- MODEL EXAMPLES ---
+
+class User(Base):
+    """User table model."""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(254), unique=True, index=True, nullable=False)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    first_name = Column(String(50))
+    last_name = Column(String(50))
+    hashed_password = Column(String(256), nullable=False)
+    is_active = Column(Boolean, default=True)
+    is_superuser = Column(Boolean, default=False)
+    is_verified = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationship to Post model
+    posts = relationship("Post", back_populates="author", cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f"<User {self.username}>"
+
+    def __str__(self):
+        return self.username
+
+
+class Post(Base):
+    """Blog post table model."""
+    __tablename__ = "posts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(150), nullable=False)
+    content = Column(Text, nullable=False)
+    published = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Foreign key to User
+    owner_id = Column(Integer, ForeignKey("users.id"))
+
+    # Relationship back to User
+    author = relationship("User", back_populates="posts")
+
+    def __repr__(self):
+        return f"<Post {self.title}>"
+
+
+class Vote(Base):
+    """Vote junction table for many-to-many between users and posts."""
+    __tablename__ = "votes"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    post_id = Column(Integer, ForeignKey("posts.id"), primary_key=True)
+
+    # Relationships
+    user = relationship("User")
+    post = relationship("Post")
+   - Entry point for all database interactions
+
+2. SESSION - The working area
+   - Tracks modifications to objects
+   - Handles unit of work pattern
+   - Provides methods: add(), commit(), rollback(), query()
+
+3. MODEL - Python classes representing tables
+   - Each class maps to a database table
+   - Each attribute maps to a column
+   - Inherits from Base class (declarative base)
+
+4. RELATIONSHIPS - Connecting tables
+   - One-to-One, One-to-Many, Many-to-Many
+   - Foreign key constraints
+   - Back references for navigation
+
+5. QUERYING - Data retrieval
+   - filter(), filter_by(), order_by()
+   - join(), outerjoin(), innerjoin()
+   - Relationship loading strategies
+==========================
+
+THEORY:
+SQLAlchemy is a powerful SQL toolkit and Object-Relational Mapping (ORM) library for Python. It provides a full suite of enterprise-level persistence patterns, designed for efficient and high-performing database access.
+
+ALEMBIC is a lightweight database migration tool for SQLAlchemy. It handles schema evolution, allowing developers to version their database structure alongside their application code.

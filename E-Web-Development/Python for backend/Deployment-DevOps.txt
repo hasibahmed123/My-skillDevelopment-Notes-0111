@@ -1,0 +1,480 @@
+Deployment-DevOps.txt
+=====================
+
+THEORY:
+Deployment and DevOps are essential skills for modern Python backend developers. This involves automating the process of taking code from development to production, ensuring reliable deployments, monitoring systems, and maintaining infrastructure as code practices.
+
+CONTINUOUS INTEGRATION (CI):
+============================
+
+CI is the practice of automatically building, testing, and validating code changes before they are merged to the main branch.
+
+CI PIPELINE STAGES:
+1. Code Commit: Developer pushes code to version control
+2. Build: Automated compilation and dependency installation
+GIT WORKFLOWS:
+===============
+
+1. GIT FLOW:
+   - master/main: Production-ready code
+   - develop: Integration branch
+   - feature/*: New features
+   - release/*: Release preparation
+DOCKER COMPOSE FOR LOCAL DEVELOPMENT:
+```yaml
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+KUBERNETES DEPLOYMENT:
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+  labels:
+    app: myapp
+spec:
+  replicas: 3
+CI/CD PIPELINES:
+GITHUB ACTIONS FULL PIPELINE:
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+MONITORING AND LOGGING:
+PROMETHEUS METRICS:
+from prometheus_client import Counter, Histogram, generate_latest
+
+# Define metrics
+REQUEST_COUNT = Counter('app_requests_total', 'Total number of requests')
+REQUEST_DURATION = Histogram('app_request_duration_seconds', 'Request duration in seconds')
+
+# Decorator to track metrics
+def track_metrics(func):
+    def wrapper(*args, **kwargs):
+        REQUEST_COUNT.inc()
+        start = time.time()
+        try:
+            result = func(*args, **kwargs)
+            return result
+        finally:
+ENVIRONMENT MANAGEMENT:
+VIRTUAL ENVIRONMENTS:
+python -m venv venv
+
+# Activate
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
+# Deactivate
+deactivate
+
+# Remove
+rm -rf venv
+
+ENVIRONMENT VARIABLES:
+.env file (never commit to version control!):
+FLASK_ENV=development
+DEBUG=True
+DATABASE_URL=postgresql://user:pass@localhost:5432/mydb
+SECRET_KEY=your-secret-key-here
+
+# Load environment variables
+from dotenv import load_dotenv
+load_dotenv()
+
+# Or using python-dotenv
+import os
+from pathlib import Path
+env_path = Path('.') / '.env'
+load_dotenv(dotenv_path=env_path)
+
+DOCKER ENVIRONMENT:
+ENV DATABASE_URL=${DATABASE_URL}
+ENV SECRET_KEY=${SECRET_KEY}
+
+# Or pass at runtime
+docker run -e DATABASE_URL=postgres://user:pass DB_IMAGE
+```
+
+HEALTH CHECKS AND READINESS PROBES:
+```python
+# Health check endpoint
+@app.route('/health')
+def health_check():
+    """Kubernetes health check endpoint."""
+    checks = {
+        'database': check_database(),
+        'cache': check_cache(),
+        'disk_space': check_disk_space()
+    }
+    
+    all_healthy = all(checks.values())
+    
+    if all_healthy:
+        return jsonify({'status': 'healthy', 'checks': checks}), 200
+    else:
+        return jsonify({'status': 'unhealthy', 'checks': checks}), 503
+
+# Readiness check
+@app.route('/ready')
+def readiness_check():
+    """Kubernetes readiness check endpoint."""
+    # Check if app is ready to serve traffic
+    if not is_initializing():
+        return jsonify({'status': 'ready'}), 200
+    return jsonify({'status': 'not ready'}), 503
+```
+
+BLUE-GREEN DEPLOYMENT:
+```yaml
+# Kubernetes blue-green deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-blue
+spec:
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: myapp
+        version: blue
+    spec:
+      containers:
+      - name: app
+        image: myapp:blue-v1
+        ports:
+        - containerPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-green
+spec:
+  replicas: 0
+  template:
+    metadata:
+      labels:
+        app: myapp
+        version: green
+    spec:
+      containers:
+      - name: app
+        image: myapp:green-v1
+        ports:
+        - containerPort: 8000
+---
+# Service to switch between versions
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service
+spec:
+  selector:
+    app: myapp
+    version: blue
+  ports:
+    - port: 80
+      targetPort: 8000
+```
+            REQUEST_DURATION.observe(time.time() - start)
+    return wrapper
+
+@app.route('/api/data')
+@track_metrics
+def get_data():
+    # ... handler logic
+
+# Export metrics endpoint
+@app.route('/metrics')
+def metrics_endpoint():
+    generate_latest()
+    return '', 200, {'Content-Type': 'text/plain'}
+```
+
+GRAFANA DASHBOARD:
+prometheus.yml (scrape config):
+scrape_configs:
+  - job_name: 'myapp'
+    static_configs:
+      - targets: ['localhost:8000']
+    metrics_path: /metrics
+    scheme: http
+
+GRAFANA DASHBOARD JSON panel configuration:
+panels:
+  - title: "Request Rate"
+    type: "graph"
+    targets:
+      - refId: "A"
+        expr: rate(app_requests_total[1m])
+    
+  - title: "Request Duration"
+    type: "graph"  
+    targets:
+      - refId: "A"
+        expr: histogram_quantile(0.95, sum(rate(app_request_duration_seconds_bucket[5m])) by (le))
+```
+
+LOGGING BEST PRACTICES:
+1. STRUCTURED LOGGING:
+   import logging
+   import json
+   from pythonjsonlogger import jsonlogger
+   
+   # Setup JSON logger
+   logger = logging.getLogger('myapp')
+   handler = logging.StreamHandler()
+   formatter = jsonlogger.JsonFormatter('%(levelname)s %(name)s %(message)s %(request_id)s')
+   handler.setFormatter(formatter)
+   logger.addHandler(handler)
+   logger.setLevel(logging.INFO)
+   
+   # Usage
+   logger.info("User login", extra={"request_id": "abc-123"})
+```
+
+2. LOG LEVELS:
+   - DEBUG: Detailed information for debugging
+   - INFO: Confirmation things are working
+   - WARNING: Potential issues (non-critical)
+   - ERROR: Errors, but application can continue
+   - CRITICAL: Severe errors, program may not continue
+
+3. STRUCTURED LOG EXAMPLE:
+   ```json
+   {
+     "timestamp": "2024-01-15T10:30:00Z",
+     "level": "INFO",
+     "logger": "myapp.views",
+     "message": "User login successful",
+     "request_id": "abc-123",
+     "user_id": 123,
+     "endpoint": "/api/login",
+     "method": "POST"
+   }
+   ```
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    - name: Run tests
+      run: pytest
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11']
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Build Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        tags: myapp:${{ matrix.python-version }}-${{ github.sha }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+    - name: Push to registry
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: myusername
+        password: ${{ secrets.GHCR_TOKEN }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+    - name: Deploy to Kubernetes
+      uses: azure/k8s-deploy@v4
+      with:
+        kubectl: ./kubectl
+        manifests: |
+          deployment.yaml
+          service.yaml
+        images: myregistry/myapp:${{ matrix.python-version }}-${{ github.sha }}
+```
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: app
+        image: myregistry/myapp:latest
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: myapp-secrets
+              key: database-url
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: myapp
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+```
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/mydb
+      - SECRET_KEY=${SECRET_KEY}
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+      - static_volume:/app/static
+
+  db:
+    image: postgres:13
+    environment:
+      - POSTGRES_DB=mydb
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - static_volume:/usr/share/nginx/html/html
+    depends_on:
+      - app
+
+volumes:
+  static_volume:
+```
+   - hotfix/*: Production bug fixes
+
+2. TRUNK-BASED DEVELOPMENT:
+   - Direct commits to main branch
+   - Short-lived feature branches
+   - Feature flags for incomplete features
+   - Continuous integration and deployment
+
+3. GITFLOW VS TRUNK-BASED:
+   - GitFlow: Better for scheduled releases
+   - Trunk-Based: Better for continuous deployment
+
+DOCKERIZATION:
+==============
+
+BASIC DOCKERFILE:
+FROM python:3.11-slim
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first (for caching)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY . .
+
+# Expose application port
+EXPOSE 8000
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Run application
+CMD ["gunicorn", "app:app", "--bind", "0.0.0.0:8000", "--workers", "4"]
+3. Test: Run unit tests, integration tests, linting
+4. Static Analysis: Code quality checks, security scanning
+5. Deploy: Deploy to staging environment
+6. Approval: Manual review (if required)
+7. Production Deploy: Deploy to production
+
+GITHUB ACTIONS EXAMPLE:
+----------------------
+name: Python CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Run linting
+      run: |
+        flake8 . --max-line-length=100 --statistics
+    
+    - name: Run unit tests
+      run: pytest -v

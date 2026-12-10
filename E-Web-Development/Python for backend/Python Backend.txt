@@ -1,0 +1,98 @@
+8 main notes to cover Python Backend Development with FastAPI and PostgreSQL from A to Z.
+
+- Python's Variables, data types, operators
+- Lists, tuples, sets, dictionaries
+- Conditions and loops
+- Functions, arguments, lambda
+- OOP: classes, objects, inheritance
+- Exception handling
+- Modules, packages, virtual environments
+- List comprehensions, decorators
+- Async/await basics
+  
+  02. FastAPI Fundamentals
+- What is FastAPI?
+- FastAPI vs Flask vs Django
+- Project structure and installation
+- Routing and path operations
+- GET, POST, PUT, PATCH, DELETE
+- Path parameters and query parameters
+- Request body and response
+- HTTP status codes
+- Swagger and OpenAPI
+  
+  03. FastAPI Advanced Backend Concepts
+- Pydantic and data validation
+- Request and response schemas
+- Dependency injection
+- Middleware
+- Exception handling
+- Background tasks
+- Async vs sync
+- File uploads
+- CORS
+- Environment variables and configuration
+  
+  04. PostgreSQL & SQL
+- PostgreSQL architecture and fundamentals
+- Database and table creation
+- CRUD operations
+- Data types
+- Primary and foreign keys
+- Constraints
+- JOIN operations
+- GROUP BY, HAVING, ORDER BY
+- Subqueries
+- Indexing
+- Views
+- Transactions and ACID
+- PostgreSQL vs MySQL
+  
+  05. SQLAlchemy & Database Integration
+- What is ORM?
+- SQLAlchemy architecture
+- Engine and connection
+- Models and mapped columns
+- Sessions
+- CRUD using SQLAlchemy
+- Relationships
+- One-to-one, one-to-many, many-to-many
+- Database migrations with Alembic
+- Connection pooling
+  
+  06. Authentication & Security
+- Authentication vs authorization
+- Password hashing
+- JWT
+- OAuth2 fundamentals
+- Access and refresh tokens
+- Role-based access control
+- FastAPI security dependencies
+- SQL injection prevention
+- CORS and security headers
+- Input validation
+  
+  07. REST API Development & Testing
+- REST architecture
+- API design principles
+- CRUD API development
+- HTTP methods and status codes
+- Pagination and filtering
+- Sorting and searching
+- API versioning
+- Postman testing
+- Pytest fundamentals
+- Unit and integration testing
+  
+  08. Deployment, DevOps & Interview Preparation
+- Uvicorn and ASGI
+- Gunicorn basics
+- Docker fundamentals
+- Docker Compose
+- Linux deployment commands
+- Git and GitHub
+- Environment configuration
+- Logging and debugging
+- Production deployment concepts
+- Common interview questions
+- Practical coding questions

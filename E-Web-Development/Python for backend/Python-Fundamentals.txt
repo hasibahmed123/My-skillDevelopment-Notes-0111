@@ -1,0 +1,235 @@
+Python-Fundamentals.txt
+=======================
+
+THEORY: Python is a high-level, interpreted programming language known for its readability and simplicity. For backend development, mastering Python fundamentals is crucial as they form the foundation for building robust server-side applications.
+
+CORE CONCEPTS OVERVIEW:
+1. Data Types and Collections
+2. Control Structures  
+3. Functions and Modules
+4. Object-Oriented Programming
+5. Error and Exception Handling
+6. File Handling
+7. Decorators
+8. Async Programming
+
+1. DATA TYPES AND COLLECTIONS:
+   - Strings, integers, floats, booleans
+   - Lists, tuples, sets, dictionaries
+   - Mutable vs immutable objects
+   - Type conversion functions (int(), float(), str(), etc.)
+
+2. CONTROL STRUCTURES:
+   - Conditional statements (if, elif, else)
+   - Loops (for, while)
+   - Break, continue, pass statements
+   - Ternary conditional operator
+
+3. FUNCTIONS:
+   - Defining functions with `def`
+   - Parameters and arguments
+   - Return values
+   - Lambda functions
+   - Default parameter values
+   - Keyword arguments
+   - Variable-length arguments (*args, **kwargs)
+
+4. MODULES AND PACKAGES:
+   - Import statements
+   - Standard library modules
+   - Third-party packages
+   - Creating your own modules
+   - __init__.py files
+   - PYTHONPATH and virtual environments
+
+5. OBJECT-ORIENTED PROGRAMMING (OOP):
+   - Classes and objects
+   - Inheritance
+   - Polymorphism
+   - Encapsulation
+   - Abstract classes and interfaces
+   - Magic methods (__init__, __str__, __repr__)
+
+6. ERROR AND EXCEPTION HANDLING:
+   - Try, except, finally blocks
+   - Raising exceptions
+   - Custom exception classes
+   - Error logging best practices
+
+7. FILE HANDLING:
+   - Reading and writing files
+   - Context managers (`with` statement)
+   - File modes (r, w, a, x)
+   - Handling CSV, JSON, and text files
+   - Path manipulation with os.path or pathlib
+
+8. DECORATORS:
+   - Function decorators
+   - Class decorators
+   - Built-in decorators (@staticmethod, @classmethod)
+   - Creating custom decorators
+   - Decorator functools.wraps
+
+9. GENERATORS AND ITERATORS:
+   - Yield keyword
+   - Generator functions
+   - Iterator protocol
+   - Memory-efficient iteration
+
+10. ASYNCHRONOUS PROGRAMMING:
+    - Asyncio framework
+    - Coroutines
+    - Event loop
+    - Async/await syntax
+
+EXAMPLE CODE - FUNCTIONS AND ERROR HANDLING:
+
+```python
+
+EXAMPLE CODE - CLASSES AND OOP:
+
+```python
+# Example: User class representing a backend user with inheritance
+
+from datetime import datetime
+
+
+class User:
+    """Base class representing a system user."""
+    
+    def __init__(self, user_id, username, email):
+        self.user_id = user_id
+        self.username = username
+        self.email = email
+        self.is_active = True
+        self.created_at = datetime.now()
+    
+    def activate(self):
+        """Activate the user account."""
+        self.is_active = True
+        return f"User {self.username} activated"
+    
+    def deactivate(self):
+        """Deactivate the user account."""
+        self.is_active = False
+        return f"User {self.username} deactivated"
+    
+    def get_info(self):
+        """Return user information as dictionary."""
+        return {
+            "id": self.user_id,
+            "username": self.username,
+            "email": self.email,
+            "active": self.is_active,
+            "created": self.created_at.isoformat()
+        }
+    
+    def __str__(self):
+        return f"User({self.username})"
+
+
+class AdminUser(User):
+    """Derived class representing an administrator user."""
+    
+    def __init__(self, user_id, username, email, permissions=None):
+        super().__init__(user_id, username, email)
+        self.role = "admin"
+        self.permissions = permissions if permissions else []
+    
+    def add_permission(self, permission):
+        """Add a new permission to the admin user."""
+        if permission not in self.permissions:
+            self.permissions.append(permission)
+            return f"Permission '{permission}' added"
+        return f"Permission '{permission}' already exists"
+    
+    def remove_permission(self, permission):
+        """Remove a permission from the admin user."""
+        if permission in self.permissions:
+            self.permissions.remove(permission)
+            return f"Permission '{permission}' removed"
+        return f"Permission '{permission}' not found"
+    
+    def get_info(self):
+        """Return admin user information extending parent info."""
+        base_info = super().get_info()
+        base_info["role"] = self.role
+        base_info["permissions"] = self.permissions
+        return base_info
+    
+    def __str__(self):
+        return f"AdminUser({self.username}, {len(self.permissions)} permissions)"
+```
+
+
+# Demonstration
+if __name__ == "__main__":
+    # Create regular user
+    regular_user = User(1, "alice", "alice@example.com")
+    print(regular_user)
+    print(f"Regular user info: {regular_user.get_info()}")
+    print()
+    
+    # Create admin user
+    admin_user = AdminUser(2, "bob", "bob@example.com", ["user_manage", "content_manage"])
+    print(admin_user)
+    print(f"Admin user info: {admin_user.get_info()}")
+    print()
+    
+    # Add additional permission
+    print(admin_user.add_permission("system_configure"))
+    print()
+    
+    # Demonstrate inheritance
+    print(f"Is admin user active? {admin_user.is_active}")
+    print(f"Is regular user active? {regular_user.is_active}")
+```
+# Example: A function that processes user input with error handling
+
+def calculate_average(numbers):
+    """
+    Calculate the average of a list of numbers.
+    
+    Args:
+        numbers (list): A list of numeric values
+        
+    Returns:
+        float: The average of the numbers
+        
+    Raises:
+        ValueError: If the list is empty
+        TypeError: If non-numeric values are found
+    """
+    # Validate input
+    if not numbers:
+        raise ValueError("Cannot calculate average of empty list")
+    
+    # Check that all items are numeric
+    for num in numbers:
+        if not isinstance(num, (int, float)):
+            raise TypeError(f"Expected numeric value, got {type(num).__name__}")
+    
+    # Calculate average
+    total = sum(numbers)
+    count = len(numbers)
+    average = total / count
+    
+    return average
+
+
+# Example usage
+if __name__ == "__main__":
+    test_scores = [85, 92, 78, 90, 88]
+    
+    try:
+        result = calculate_average(test_scores)
+        print(f"The average score is: {result:.2f}")
+    except ValueError as ve:
+        print(f"Value Error: {ve}")
+    except TypeError as te:
+        print(f"Type Error: {te}")
+    else:
+        print("Calculation successful!")
+    finally:
+        print("Average calculation process completed")
+```

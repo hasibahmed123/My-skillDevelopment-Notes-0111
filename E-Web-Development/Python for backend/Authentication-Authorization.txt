@@ -1,0 +1,346 @@
+Authentication-Authorization.txt
+================================
+
+THEORY:
+Authentication and authorization are critical security concepts in backend development. Authentication verifies "who you are," while authorization determines "what you can access." Proper implementation protects user data and prevents unauthorized access.
+
+AUTHENTICATION METHODS:
+========================
+
+1. BASIC AUTHENTICATION:
+   - Username and password sent in headers
+   - Simple but not secure for modern applications
+   - Often used with HTTPS
+
+2. TOKEN-BASED AUTHENTICATION (JWT):
+   - JSON Web Tokens are stateless
+   - Token issued after successful login
+   - Token included in Authorization header for subsequent requests
+   - Can contain user info and permissions
+
+3. SESSION-BASED AUTHENTICATION:
+   - Server creates session upon login
+   - Session ID stored in client cookie
+   - Server maintains session state
+   - Common in traditional web applications
+
+4. OAUTH2 AND OPENID CONNECT:
+   - Industry standard for authorization
+   - Allows third-party authentication (Google, GitHub, etc.)
+   - OpenID Connect adds authentication on top of OAuth2
+   - Recommended for modern web and mobile applications
+
+5. API KEY AUTHENTICATION:
+   - Simple key-value pair
+   - Sent in headers or query parameters
+   - Suitable for machine-to-machine communication
+   - Less secure than token-based approaches
+
+JWT IMPLEMENTATION WITH FLASK-JWT-EXTENDED:
+
+FLASK-LOGIN FOR SESSION-BASED AUTH:
+=====================================
+
+from flask import Flask, request, login_user, logout_user, current_user
+from flask_login import LoginManager, UserMixin, login_required
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'your-secret-key'
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+# User model
+class User(UserMixin):
+    def __init__(self, id, username, email):
+        self.id = id
+        self.username = username
+        self.email = email
+
+# Mock user loader
+users_db = {
+    1: User(1, 'john', 'john@example.com'),
+    2: User(2, 'jane', 'jane@example.com')
+}
+
+@login_manager.user_loader
+def load_user(user_id):
+    return users_db.get(int(user_id))
+
+# Login route
+@app.route('/login', methods=['POST'])
+def login():
+    username = request.form.get('username')
+    password = request.form.get('password')
+    
+    # Verify credentials (mock: just check if user exists)
+    user = users_db.get(username)
+    if user and password == 'password':  # In reality: use password verification
+        login_user(user)
+        return jsonify({'message': 'Logged in successfully'}), 200
+    
+
+PERMISSION-BASED AUTHORIZATION:
+================================
+
+from functools import wraps
+from flask_jwt_extended import get_jwt, jwt_required
+
+def role_required(*allowed_roles):
+    """Decorator to check user roles in JWT token."""
+    def wrapper(fn):
+        @wraps(fn)
+        def decorated_function(*args, **kwargs):
+            jwt_data = get_jwt()
+            user_role = jwt_data.get('role')
+            
+            if user_role not in allowed_roles:
+                return jsonify({
+                    'message': 'Insufficient permissions',
+                    'required_roles': list(allowed_roles),
+                    'user_role': user_role
+                }), 403
+            
+            return fn(*args, **kwargs)
+        return decorated_function
+    return wrapper
+
+# Usage
+@app.route('/api/manage')
+@jwt_required()
+@role_required('admin', 'superuser')
+def manage_endpoint():
+    return jsonify({'message': 'Management panel accessed'})
+
+# Permission-based check
+def permission_required(*required_permissions):
+    def wrapper(fn):
+        @wraps(fn)
+        def decorated_function(*args, **kwargs):
+            jwt_data = get_jwt()
+            user_permissions = jwt_data.get('permissions', [])
+            
+            # Check if user has all required permissions
+            if not all(perm in user_permissions for perm in required_permissions):
+                return jsonify({
+                    'message': 'Missing required permissions',
+                    'required': list(required_permissions),
+                    'user_has': user_permissions
+                }), 403
+            
+            return fn(*args, **kwargs)
+        return decorated_function
+    return wrapper
+
+# Usage with permissions
+@app.route('/api/delete-post/<int:post_id>')
+@jwt_required()
+@permission_required('delete:posts')
+def delete_post(post_id):
+    return jsonify({'message': f'Post {post_id} deleted'})
+```
+
+PASSWORD HASHING WITH BCRYPT:
+=============================
+
+from flask import request
+from flask_sqlalchemy import SQLAlchemy
+from flask_bcrypt import Bcrypt
+
+app = Flask(__name__)
+bcrypt = Bcrypt(app)
+
+# User model with password hashing
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def set_password(self, password):
+        """Hash and store password."""
+        self.password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+    
+    def check_password(self, password):
+        """Verify password against hash."""
+        return bcrypt.check_password_hash(self.password_hash, password)
+
+# Register endpoint
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.get_json()
+    username = data.get('username')
+    email = data.get('email')
+    password = data.get('password')
+    
+    # Check if user already exists
+    if User.query.filter_by(username=username).first():
+        return jsonify({'message': 'Username already exists'}), 400
+    
+    if User.query.filter_by(email=email).first():
+        return jsonify({'message': 'Email already exists'}), 400
+    
+    # Create new user with hashed password
+    new_user = User(username=username, email=email)
+    new_user.set_password(password)
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify({'message': 'User registered successfully'}), 201
+
+# Password verification endpoint
+@app.route('/verify-password', methods=['POST'])
+def verify_password():
+    data = request.get_json()
+    username = data.get('username')
+    password = data.get('password')
+    
+    user = User.query.filter_by(username=username).first()
+    if user and user.check_password(password):
+        return jsonify({'message': 'Password verified'}), 200
+    
+    return jsonify({'message': 'Invalid password'}), 401
+```
+
+COMMON SECURITY BEST PRACTICES:
+================================
+
+1. ALWAYS USE HTTPS:
+   - Never transmit passwords or tokens over plain HTTP
+   - Use TLS/SSL certificates
+   - Redirect HTTP to HTTPS
+
+2. USE STRONG PASSWORD POLICIES:
+   - Minimum length (12+ characters)
+   - Mix of uppercase, lowercase, numbers, symbols
+   - Rate limiting on login attempts
+   - Account lockout after multiple failures
+
+3. IMPLEMENT RATE LIMITING:
+   from flask_limiter import Limiter
+   from flask_limiter.util import get_remote_address
+   
+   app = Flask(__name__)
+   limiter = Limiter(
+       app=app,
+       key_func=get_remote_address,
+       default_limits=["200 per day", "50 per hour"]
+   )
+   
+   @app.route('/login')
+   @limiter.limit("10 per minute")
+   def login():
+       # Login logic
+       pass
+
+4. USE SECURE JWT SETTINGS:
+   - Store secret key in environment variables
+   - Set appropriate token expiration times
+   - Use JWT identity, not full user data in tokens
+   - Implement token refresh mechanism
+   - Add token revocation capability
+
+5. PRINCIPLE OF LEAST PRIVILEGE:
+   - Users should only access resources they need
+   - Check permissions on every protected endpoint
+   - Default to deny, not default to allow
+
+6. INPUT VALIDATION:
+   - Validate all user inputs
+   - Use schema validation (Pydantic, Marshmallow)
+   - Prevent injection attacks (SQL, NoSQL, OS)
+   - Sanitize data before storage
+
+7. SECURITY HEADERS:
+   from flask_security import security_headers
+   
+   # Or manually add headers
+   @app.after_request
+   def add_security_headers(response):
+       response.headers['X-Content-Type-Options'] = 'nosniff'
+       response.headers['X-Frame-Options'] = 'DENY'
+       response.headers['X-XSS-Protection'] = '1; mode=block'
+       response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+       return response
+```
+    return jsonify({'message': 'Invalid credentials'}), 401
+
+# Protected route
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    return jsonify({
+        'message': f'Welcome {current_user.username}',
+        'is_authenticated': current_user.is_authenticated
+    })
+
+# Logout route
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return jsonify({'message': 'Logged out successfully'}), 200
+```
+
+OAUTH2 WITH PASSWORD FLOW (FASTAPI):
+=====================================
+
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel
+from typing import Optional
+import datetime
+
+app = FastAPI()
+
+# Token model for response
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    expires_in: int
+
+# OAuth2 password flow setup
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+# Token endpoint
+@app.post("/token/", response_model=Token)
+async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
+    # Mock authentication
+    if form_data.username != 'testuser' or form_data.password != 'testpass':
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # Create access token with expiration
+    expires = datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+    token = create_access_token(
+        subject=form_data.username,
+        expires_at=expires
+    )
+    
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": 3600
+    }
+
+# Protected endpoint
+@app.get("/api/me/")
+async def read_current_user(current_user: dict = Depends(get_current_user)):
+    return {
+        "username": current_user.get("username"),
+        "role": current_user.get("role"),
+        "is_authenticated": True
+    }
+
+# Role-based protected endpoint
+@app.get("/api/admin/")
+async def admin_endpoint(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    
+    return {"message": "Admin dashboard accessed", "user": current_user["username"]}
+```

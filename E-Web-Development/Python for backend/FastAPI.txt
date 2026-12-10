@@ -1,0 +1,194 @@
+FastAPI.txt
+===========
+
+THEORY:
+FastAPI is a modern, fast (high-performance) web framework for building APIs with Python 3.7+. It's based on standard Python type hints and provides automatic documentation, validation, and serialization.
+
+KEY FEATURES:
+- High performance, on par with NodeJS and Go
+- Based on standard Python type hints (from typing module)
+- Automatic interactive API documentation (Swagger UI and ReDoc)
+- Request validation and serialization using Pydantic
+- Dependency injection system
+- Asynchronous support out of the box
+- Easy to test with pytest integration
+- Automatic conversion of ORM objects to JSON
+
+BASIC APPLICATION:
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello World"}
+
+@app.get("/items/{item_id}")
+def read_item(item_id: int):
+    return {"item_id": item_id}
+```
+
+RUNNING FASTAPI:
+```bash
+# Using uvicorn (ASGI server)
+uvicorn main:app
+
+# With reload during development
+uvicorn main:app --reload
+
+# Access at http://127.0.0.1:8000
+```
+
+PATH OPERATIONS - DECORATORS:
+```python
+from fastapi import FastAPI, Path
+
+app = FastAPI()
+
+@app.get("/items/{item_id}")
+def read_item(
+    *,
+    item_id: int = Path(..., title="The ID of the item to get"),
+    q: str | None = None
+):
+    results = {"item_id": item_id}
+    if q:
+        results.update({"q": q})
+    return results
+```
+
+REQUEST BODIES AND PYDANTIC MODELS:
+```python
+from typing import Optional
+from pydantic import BaseModel
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+# Define data model
+class Item(BaseModel):
+    name: str
+    description: Optional[str] = None
+    price: float
+    tax: Optional[float] = None
+
+@app.post("/items/")
+def create_item(item: Item):
+    return {"item_name": item.name, "item_price": item.price}
+```
+
+RESPONSE MODELS:
+```python
+from typing import List
+from pydantic import BaseModel
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+class Product(BaseModel):
+    id: int
+    title: str
+
+class ShoppingResponse(BaseModel):
+    product: Product
+    total: float
+    tax: float
+
+@app.get("/shopping/", response_model=ShoppingResponse)
+def get_shopping_response():
+    product = Product(id=1, title="Body Lotion")
+    return {"product": product, "total": 15.0, "tax": 1.5}
+```
+
+DEPENDENCY INJECTION:
+```python
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy.orm import Session
+
+app = FastAPI()
+
+def get_db():
+    """Dependency that provides a database session."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+@app.get("/users/{user_id}")
+def get_user(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"user_id": user.id, "name": user.name}
+```
+
+ASYNC ROUTES:
+```python
+import httpx
+from fastapi import FastAPI
+
+app = FastAPI()
+
+async def get_external_data():
+    async with httpx.AsyncClient() as client:
+        response = await client.get("https://api.example.com/data")
+        return response.json()
+
+@app.get("/external/")
+async def external_endpoint():
+    data = await get_external_data()
+    return {"external_data": data}
+```
+
+SECURITY - OAuth2 WITH PASSWORD:
+```python
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+@app.post("/token/", response_model=Token)
+async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
+    # Authenticate user logic here
+    # ...
+    return {"access_token": "fake-token", "token_type": "bearer"}
+
+# Protected endpoint
+@app.get("/users/me/")
+async def read_current_user(token: str = Depends(oauth2_scheme)):
+    # Validate token and get current user
+    return {"username": "example_user"}
+```
+
+TESTING:
+```python
+from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+def test_read_main():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Hello World"}
+
+def test_create_item():
+    response = client.post(
+        "/items/",
+        json={"name": "Foo", "price": 50.0}
+    )
+    assert response.status_code == 200
+    assert response.json() == {"item_name": "Foo", "item_price": 50.0}
+```

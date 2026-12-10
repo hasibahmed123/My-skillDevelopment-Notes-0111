@@ -1,0 +1,157 @@
+Flask-Framework.txt
+===================
+
+THEORY:
+Flask is a micro web framework for Python based on Werkzeug and Jinja2. It's called a "micro" framework because it doesn't require specific tools or libraries. It has no database abstraction layer, form validation, or any other where where pre-existing third-party libraries are used. Extensions add functionality as needed.
+
+KEY FEATURES:
+- Minimalist and lightweight
+- Easy to get started with
+- Flexible and extensible
+- Uses Jinja2 for templating
+- Uses Werkzeug for WSGI utilities
+- Built-in development server
+- Route-based URL mapping
+- Easy to scale with extensions
+
+BASIC ROUTE:
+```python
+# app.py
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return 'Hello, World!'
+
+@app.route('/about')
+def about():
+    return 'About Page'
+```
+
+DYNAMIC ROUTES:
+```python
+# Dynamic URL parameters
+@app.route('/user/<username>')
+def user_profile(username):
+    return f'Profile of {username}'
+
+@app.route('/post/<int:post_id>')
+def post_detail(post_id):
+    return f'Post number {post_id}'
+```
+
+REQUEST METHODS:
+```python
+from flask import request
+
+@app.route('/submit', methods=['GET', 'POST'])
+def submit():
+    if request.method == 'POST':
+        name = request.form.get('name')
+        return f'Hello, {name}!'
+    return '''
+        <form method="post">
+            <input name="name">
+            <button type="submit">Submit</button>
+        </form>
+    '''
+```
+
+TEMPLATING WITH JINJA2:
+```html
+<!-- templates/greeting.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Greeting</title>
+</head>
+<body>
+    <h1>Hello, {{ name }}!</h1>
+    <p>Welcome to Flask templating.</p>
+    <a href="{{ url_for('home') }}>Back home</a>
+</body>
+</html>
+```
+
+```python
+# Using the template in a view
+from flask import render_template
+
+@app.route('/greet/<name>')
+def greet(name):
+    return render_template('greeting.html', name=name)
+```
+
+FORMS AND WTForms:
+```python
+from flask_wtf import FlaskForm
+from wtforms import StringField, SubmitField
+from wtforms.validators import DataRequired
+
+class NameForm(FlaskForm):
+    name = StringField('What is your name?', validators=[DataRequired()])
+    submit = SubmitField('Submit')
+
+@app.route('/form', methods=['GET', 'POST'])
+def form_view():
+    form = NameForm()
+    if form.validate_on_submit():
+        return f'Hello, {form.name.data}!'
+    return render_template('form.html', form=form)
+```
+
+DATABASE INTEGRATION WITH SQLALCHEMY:
+```python
+from flask_sqlalchemy import SQLAlchemy
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
+db = SQLAlchemy(app)
+
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(20), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    image_file = db.Column(db.String(20), nullable=False, default='default.jpg')
+    password = db.Column(db.String(60), nullable=False)
+    posts = db.relationship('Post', backref='author', lazy=True)
+    
+    def __repr__(self):
+        return f"User('{self.username}', '{self.email}')"
+
+class Post(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    date_posted = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    content = db.Column(db.Text, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    def __repr__(self):
+        return f"Post('{self.title}', '{self.date_posted}')"
+```
+
+EXTENSIONS:
+- Flask-Login: User session management
+- Flask-Migrate: Database migrations
+- Flask-WTF: Form handling and validation
+- Flask-SQLAlchemy: ORM integration
+- Flask-CORS: Cross-origin resource sharing
+- Flask-RESTful: Building REST APIs
+
+DEPLOYMENT:
+```bash
+# Using gunicorn
+gunicorn app:app
+
+# Using Flask CLI
+flask run
+
+# Production deployment considerations
+- Use a proper WSGI server (gunicorn, uWSGI)
+- Configure debug mode appropriately
+- Set environment variables
+- Use a production-ready web server (Nginx, Apache)
+```
